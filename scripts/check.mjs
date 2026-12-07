@@ -52,6 +52,16 @@ if (noBook.length) fail(`${noBook.length} college units without textbook topics:
 if (collegeOrphans.length) fail(`college topics for units that do not exist: ${collegeOrphans.join(', ')}`);
 if (!badTopics && !orphan.length) pass(`${allTopics.reduce((a, t) => a + t.length, 0)} topics in ${allTopics.length} chapters / units, each topic with a title and text`);
 
+// Play School - Class 8: every story and poem has its complete text, and no full text is left without a chapter
+const { FULL_TEXT_18, isStoryOrPoem } = await import('../lib/data/stories/index.mjs');
+const storyChapters = seed.study_1_8.filter((d) => isStoryOrPoem(d.chapterName));
+const storyKeys = new Set(storyChapters.map((d) => `${d.subject}|${d.class}|${d.chapterName}`));
+const noFull = storyChapters.filter((d) => !FULL_TEXT_18[`${d.subject}|${d.class}|${d.chapterName}`]);
+const fullOrphans = Object.keys(FULL_TEXT_18).filter((k) => !storyKeys.has(k));
+if (noFull.length) fail(`${noFull.length} stories / poems without full text: ${noFull.slice(0, 5).map((d) => `${d.class} ${d.chapterName}`).join('; ')}`);
+if (fullOrphans.length) fail(`full text for stories / poems that do not exist: ${fullOrphans.join(', ')}`);
+if (!noFull.length && !fullOrphans.length) pass(`${storyChapters.length} stories and poems (Play School - Class 8), each with its complete text`);
+
 // Computer Course: every module has lessons and a valid quiz
 const { COMPUTER_COURSE } = await import('../lib/data/computerCourse.mjs');
 const { REACT_COURSE } = await import('../lib/data/reactCourse.mjs');
