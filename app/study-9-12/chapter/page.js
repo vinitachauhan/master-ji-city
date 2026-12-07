@@ -28,7 +28,7 @@ function Chapter912() {
         <div className="mx-auto max-w-6xl px-4 py-5">
           <Crumbs className="text-blue-100" items={[['🏠 Home', '/'], ['Class 9-12', url912.classes()], [`Class ${cls}`, url912.subjects(cls)], [subject, url912.chapters(cls, subject)], [`Chapter ${no}`]]} />
           {ch && <>
-            <p className="mt-2 text-sm font-semibold text-green-200">Class {cls} · {subject} · Chapter {ch.chapterNo} of {chapters.length}</p>
+            <p className="mt-2 text-sm font-semibold text-green-200">Class {cls} · {subject} · 📘 {ch.book} · Chapter {ch.chapterNo} of {chapters.length}</p>
             <h1 className="text-2xl font-extrabold sm:text-4xl">{ch.chapterName}</h1>
           </>}
         </div>

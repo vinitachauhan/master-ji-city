@@ -55,6 +55,9 @@ export default function Home() {
         {[
           ['/states', '🗺️', 'States of India + Languages', 'Study all 28 states and 8 UTs - history, culture, food, places - and learn 18 languages with words, numbers and quizzes', 'from-orange-500 via-amber-400 to-green-600 text-white'],
           ['/computer-course', '💻', 'Complete Computer Course', '16 modules: basics, MS Office, Internet, Tally, HTML, Python, AI + certificate', 'from-slate-900 to-indigo-700 text-white'],
+          ['/html-course', '🌐', 'Complete HTML & CSS Course', '12 modules: HTML, forms, CSS, Flexbox, Grid, responsive design, animations, portfolio and free hosting - live web page in every lesson + certificate', 'from-orange-500 to-pink-500 text-white'],
+          ['/js-course', '🟨', 'Complete JavaScript Course', '14 modules: variables, loops, functions, arrays, objects, DOM, events, async, classes, projects - live code + certificate', 'from-yellow-400 to-amber-500 text-slate-900'],
+          ['/python-course', '🐍', 'Complete Python Course', '14 modules: basics, loops, lists, dictionaries, functions, files, OOP, data science, automation, projects - real Python in the browser + certificate', 'from-blue-600 to-yellow-400 text-white'],
           ['/react-course', '⚛️', 'Complete React Course', '15 modules: JSX, hooks, APIs, Router, Redux, Next.js, projects - live code + certificate', 'from-sky-600 to-cyan-400 text-white'],
           ['/computer-lab', '🖥️', 'Computer Lab', 'Do it yourself: Paint, Notepad, WordPad, Excel, Typing, HTML, Python', 'from-violet-500 to-sky-500 text-white'],
           ['/study-1-8', '🎨', 'Drawing Classes', 'Play School to Class 8 - step-by-step drawing + draw on screen', 'from-rose-300 via-orange-200 to-yellow-200 text-slate-900'],

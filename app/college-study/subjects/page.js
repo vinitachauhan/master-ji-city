@@ -93,6 +93,12 @@ function CollegeSubjects() {
                   <span><b className="text-neon">💻 Complete Computer Course</b> - 16 modules, practicals in the Computer Lab, quizzes and a certificate.</span>
                   <span className="rounded-full bg-neon px-4 py-1.5 font-bold text-navy-900">Start →</span>
                 </Link>
+                {[['/html-course', '🌐 Complete HTML & CSS Course', '12 modules with a live web page in every lesson'], ['/js-course', '🟨 Complete JavaScript Course', '14 modules with live JavaScript in every lesson'], ['/python-course', '🐍 Complete Python Course', '14 modules with real Python in the browser']].map(([href, t, d]) => (
+                  <Link key={href} href={href} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400 bg-amber-400/10 p-4">
+                    <span><b className="text-amber-300">{t}</b> - {d}, quizzes and a certificate.</span>
+                    <span className="rounded-full bg-amber-400 px-4 py-1.5 font-bold text-navy-900">Start →</span>
+                  </Link>
+                ))}
                 <Link href="/react-course" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-400 bg-sky-400/10 p-4">
                   <span><b className="text-sky-300">⚛️ Complete React Course</b> - 15 modules, 50+ lessons with live React code, quizzes and a certificate.</span>
                   <span className="rounded-full bg-sky-400 px-4 py-1.5 font-bold text-navy-900">Start →</span>

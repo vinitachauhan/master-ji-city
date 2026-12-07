@@ -12,6 +12,9 @@ function Chapters912() {
   const data = useJson(cls && subject ? url912.api(cls, subject) : null);
   const chapters = data?.chapters || [];
   const plan = chapters[0]?.studyPlan;
+  // group chapters by their real textbook (NCERT); grammar / writing / extra chapters come last
+  const books = [...new Set(chapters.map((c) => c.book || 'Chapters'))].map((b) => [b, chapters.filter((c) => (c.book || 'Chapters') === b)])
+    .sort((a, b) => /More|Foundation|Grammar|व्याकरण/.test(a[0]) - /More|Foundation|Grammar|व्याकरण/.test(b[0]));
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -26,9 +29,12 @@ function Chapters912() {
         <section>
           {!data ? <p className="text-slate-500">Loading...</p> : (
             <>
-              <h2 className="text-xl font-extrabold text-slate-900">{chapters.length} chapters</h2>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {chapters.map((c) => (
+              <h2 className="text-xl font-extrabold text-slate-900">{chapters.length} chapters in {books.length} {books.length === 1 ? 'book' : 'books / sections'}</h2>
+              {books.map(([book, list]) => (
+              <div key={book} className="mt-4">
+              <h3 className="flex items-center gap-2 text-lg font-extrabold text-blue-800">📘 {book} <span className="text-sm font-semibold text-slate-500">· {list.length} chapters</span></h3>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                {list.map((c) => (
                   <Link key={c.chapterNo} href={url912.chapter(cls, subject, c.chapterNo)}
                     className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-400">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-lg font-black text-white">{c.chapterNo}</span>
@@ -39,8 +45,10 @@ function Chapters912() {
                     <span className="text-blue-600">→</span>
                   </Link>
                 ))}
-                {chapters.length === 0 && <p>No chapters yet. <Link href={url912.subjects(cls)} className="font-bold text-blue-700">Choose another subject</Link></p>}
               </div>
+              </div>
+              ))}
+                {chapters.length === 0 && <p>No chapters yet. <Link href={url912.subjects(cls)} className="font-bold text-blue-700">Choose another subject</Link></p>}
               <div className="mt-6"><BoloMaster chapters={chapters.map((c) => ({ ...c, notes: [].concat(c.notes).join(' '), examples: c.formulas }))} theme="study" /></div>
             </>
           )}

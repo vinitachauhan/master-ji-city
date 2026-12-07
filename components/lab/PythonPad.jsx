@@ -27,13 +27,14 @@ function loadPyodideOnce() {
   return pyodidePromise;
 }
 
-export default function PythonPad() {
+// initialCode / storageKey / compact: used by the Complete Python Course lessons (each lesson keeps its own code)
+export default function PythonPad({ initialCode, storageKey = 'lab:python', compact = false } = {}) {
   const [code, setCode] = useState('');
   const [out, setOut] = useState('');
   const [status, setStatus] = useState('idle'); // idle | loading | ready | running | error
   const py = useRef(null);
-  useEffect(() => { setCode(store.get('lab:python') || PY_TEMPLATES.Hello); }, []);
-  useEffect(() => { if (code) store.set('lab:python', code); }, [code]);
+  useEffect(() => { setCode(store.get(storageKey) || initialCode || PY_TEMPLATES.Hello); }, [storageKey, initialCode]);
+  useEffect(() => { if (code) store.set(storageKey, code); }, [code, storageKey]);
 
   const run = async () => {
     setOut('');
@@ -58,9 +59,13 @@ export default function PythonPad() {
   return (
     <div className="rounded-2xl border-2 border-slate-300 bg-white p-3 text-slate-900">
       <p className="font-bold">🐍 Python Playground <span className="text-sm font-normal text-slate-500">- real Python 3 runs in your browser</span></p>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {Object.keys(PY_TEMPLATES).map((k) => <button key={k} onClick={() => setCode(PY_TEMPLATES[k])} className="rounded-full bg-yellow-100 px-3 py-1 text-sm font-bold hover:bg-yellow-200">{k}</button>)}
-      </div>
+      {compact ? (
+        initialCode && <button onClick={() => setCode(initialCode)} className="mt-2 rounded-full bg-yellow-100 px-3 py-1 text-sm font-bold hover:bg-yellow-200">↺ Reset to the lesson code</button>
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {Object.keys(PY_TEMPLATES).map((k) => <button key={k} onClick={() => setCode(PY_TEMPLATES[k])} className="rounded-full bg-yellow-100 px-3 py-1 text-sm font-bold hover:bg-yellow-200">{k}</button>)}
+        </div>
+      )}
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <div>
           <textarea value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false}

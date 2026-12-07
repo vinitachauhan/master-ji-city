@@ -6,6 +6,9 @@ import dynamic from 'next/dynamic';
 import { loadProgress, saveProgress } from './CourseHome';
 
 const ReactPad = dynamic(() => import('@/components/lab/ReactPad'), { ssr: false });
+const PythonPad = dynamic(() => import('@/components/lab/PythonPad'), { ssr: false });
+const JsPad = dynamic(() => import('@/components/lab/JsPad'), { ssr: false });
+const HtmlPad = dynamic(() => import('@/components/lab/HtmlPad'), { ssr: false });
 
 export default function CourseLesson({ config }) {
   const { base, storageKey, modules, labNames } = config;
@@ -60,8 +63,11 @@ export default function CourseLesson({ config }) {
           )}
           {lesson.code && (
             <div>
-              <p className="mb-2 font-bold text-indigo-800">⚛️ Live example - edit the code and press Run</p>
-              <ReactPad key={key} compact initialCode={lesson.code} storageKey={`${storageKey}:code:${key}`} />
+              <p className="mb-2 font-bold text-indigo-800">{lesson.lab === 'python' ? '🐍' : lesson.lab === 'js' ? '🟨' : lesson.lab === 'html' ? '🌐' : '⚛️'} Live example - edit the code and press Run</p>
+              {lesson.lab === 'python' ? <PythonPad key={key} compact initialCode={lesson.code} storageKey={`${storageKey}:code:${key}`} />
+                : lesson.lab === 'js' ? <JsPad key={key} initialCode={lesson.code} storageKey={`${storageKey}:code:${key}`} />
+                : lesson.lab === 'html' ? <HtmlPad key={key} initialCode={lesson.code} storageKey={`${storageKey}:code:${key}`} />
+                : <ReactPad key={key} compact initialCode={lesson.code} storageKey={`${storageKey}:code:${key}`} />}
             </div>
           )}
           <div className="rounded-xl border-2 border-green-300 bg-green-50 p-4">
