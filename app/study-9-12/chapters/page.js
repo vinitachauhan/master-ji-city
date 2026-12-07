@@ -14,7 +14,7 @@ function Chapters912() {
   const plan = chapters[0]?.studyPlan;
   // group chapters by their real textbook (NCERT); grammar / writing / extra chapters come last
   const books = [...new Set(chapters.map((c) => c.book || 'Chapters'))].map((b) => [b, chapters.filter((c) => (c.book || 'Chapters') === b)])
-    .sort((a, b) => /More|Foundation|Grammar|व्याकरण/.test(a[0]) - /More|Foundation|Grammar|व्याकरण/.test(b[0]));
+    .sort((a, b) => (a[1][0].bookNo ?? 0) - (b[1][0].bookNo ?? 0) || /More|Foundation|Grammar|व्याकरण/.test(a[0]) - /More|Foundation|Grammar|व्याकरण/.test(b[0]));
 
   return (
     <main className="min-h-screen bg-slate-50">

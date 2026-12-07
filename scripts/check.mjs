@@ -42,6 +42,14 @@ const chapterKeys = new Set(chapters.map((d) => `${d.class}|${normName(d.chapter
 const orphan = Object.entries({ ...TOPICS_18, ...TOPICS_912 }).flatMap(([c, ch]) => Object.keys(ch).filter((n) => !chapterKeys.has(`${c}|${normName(n)}`)).map((n) => `${c} ${n}`));
 if (badTopics) fail(`${badTopics} chapters / units without proper topics`);
 if (orphan.length) fail(`textbook topics for chapters that do not exist: ${orphan.join(', ')}`);
+// College: every unit (except B.Sc, which keeps its own topics, and cooking recipes) has textbook topics; no topic list points at a missing unit
+const { collegeBookTopics, COLLEGE_BOOK_KEYS, unitTitleOf } = await import('../lib/topics.mjs');
+const collegeNorm = (x) => String(x || '').toLowerCase().replace(/[’'?!.,()]/g, '').replace(/\s+/g, ' ').trim();
+const unitKeys = new Set(seed.collegeStudy.map((u) => `${u.course}|${u.subject}|${collegeNorm(unitTitleOf(u.unitName))}`));
+const noBook = seed.collegeStudy.filter((u) => u.course !== 'B.Sc' && u.course !== 'Cooking Classes' && !collegeBookTopics(u.course, u.subject, u.unitName).length);
+const collegeOrphans = COLLEGE_BOOK_KEYS.filter((k) => !unitKeys.has(k));
+if (noBook.length) fail(`${noBook.length} college units without textbook topics: ${noBook.slice(0, 5).map((u) => `${u.course} ${u.subject} ${u.unitName}`).join('; ')}`);
+if (collegeOrphans.length) fail(`college topics for units that do not exist: ${collegeOrphans.join(', ')}`);
 if (!badTopics && !orphan.length) pass(`${allTopics.reduce((a, t) => a + t.length, 0)} topics in ${allTopics.length} chapters / units, each topic with a title and text`);
 
 // Computer Course: every module has lessons and a valid quiz
