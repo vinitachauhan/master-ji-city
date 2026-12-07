@@ -62,6 +62,19 @@ if (noFull.length) fail(`${noFull.length} stories / poems without full text: ${n
 if (fullOrphans.length) fail(`full text for stories / poems that do not exist: ${fullOrphans.join(', ')}`);
 if (!noFull.length && !fullOrphans.length) pass(`${storyChapters.length} stories and poems (Play School - Class 8), each with its complete text`);
 
+// Class 9-12 Hindi / English lessons: every literature lesson has a जीवन परिचय; no entry points at a missing lesson or writer
+const { LIT_912 } = await import('../lib/data/stories/index.mjs');
+const isLit = (d) => (d.subject === 'Hindi' || d.subject === 'English') && !/^(Grammar|Writing|व्याकरण|लेखन|अपठित|रचना|जनसंचार)|लेखन$/.test(d.chapterName);
+const litLessons = seed.study_9_12.filter(isLit);
+const litKeys = new Set(litLessons.map((d) => `${d.subject}|${d.class}|${d.chapterName}`));
+const noLife = litLessons.filter((d) => !LIT_912[`${d.subject}|${d.class}|${d.chapterName}`]?.life);
+const litOrphans = Object.keys(LIT_912).filter((k) => !litKeys.has(k));
+const badLit = Object.entries(LIT_912).filter(([, v]) => !v.life || (v.kind && !v.text) || (v.kind && !['poem', 'prose', 'meaning'].includes(v.kind))).map(([k]) => k);
+if (noLife.length) fail(`${noLife.length} Class 9-12 lessons without जीवन परिचय: ${noLife.slice(0, 8).map((d) => `${d.class} ${d.chapterName}`).join('; ')}`);
+if (litOrphans.length) fail(`जीवन परिचय / full text for lessons that do not exist: ${litOrphans.join(', ')}`);
+if (badLit.length) fail(`incomplete Class 9-12 literature entries: ${badLit.join(', ')}`);
+if (!noLife.length && !litOrphans.length && !badLit.length) pass(`${litLessons.length} Class 9-12 Hindi / English lessons, each with जीवन परिचय; ${Object.values(LIT_912).filter((v) => v.kind).length} with the complete poem / lesson / meaning`);
+
 // Computer Course: every module has lessons and a valid quiz
 const { COMPUTER_COURSE } = await import('../lib/data/computerCourse.mjs');
 const { REACT_COURSE } = await import('../lib/data/reactCourse.mjs');
