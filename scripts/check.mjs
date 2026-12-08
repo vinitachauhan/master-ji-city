@@ -80,16 +80,18 @@ const { ccsuUgNep2026 } = await import('../lib/data/ccsuNep.mjs');
 const { CCSU_BTECH } = await import('../lib/data/ccsuBtech.mjs');
 const { CCSU_UNITS } = await import('../lib/seed.mjs');
 const { CCSU_BTECH_SEM8_UNITS } = await import('../lib/data/more/ccsu_btech_sem8_units.mjs');
+const { btechCardUnits } = await import('../lib/data/more/ccsu_btech_units.mjs');
 const ccsuTitles = new Set();
 const walkCcsu = (o) => Object.values(o).forEach((v) => (Array.isArray(v) ? v.forEach((p) => ccsuTitles.add(p.title)) : walkCcsu(v)));
 walkCcsu(ccsuUgNep2026);
 const sem8 = new Set(Object.values(CCSU_BTECH).flatMap((b) => (b['Sem 8'] || []).map((c) => c.subtitle)));
-const ccsuMissing = [...[...ccsuTitles].filter((t) => !CCSU_UNITS[t]?.length), ...[...sem8].filter((t) => !CCSU_BTECH_SEM8_UNITS[t]?.length)];
+const btechCards = new Set(Object.values(CCSU_BTECH).flatMap((b) => Object.entries(b).filter(([k]) => k !== 'Sem 8').flatMap(([, cards]) => cards.map((c) => c.subtitle))));
+const ccsuMissing = [...[...ccsuTitles].filter((t) => !CCSU_UNITS[t]?.length), ...[...sem8].filter((t) => !CCSU_BTECH_SEM8_UNITS[t]?.length), ...[...btechCards].filter((t) => !btechCardUnits(t)?.length)];
 const ccsuOrphans = [...Object.keys(CCSU_UNITS).filter((k) => !ccsuTitles.has(k)), ...Object.keys(CCSU_BTECH_SEM8_UNITS).filter((k) => !sem8.has(k))];
 const ccsuDocs = seed.collegeStudy.filter((u) => u.course.startsWith('CCSU '));
 if (ccsuMissing.length) fail(`CCSU papers without chapters: ${ccsuMissing.join('; ')}`);
 if (ccsuOrphans.length) fail(`CCSU chapters for papers that do not exist: ${ccsuOrphans.join('; ')}`);
-if (!ccsuMissing.length && !ccsuOrphans.length) pass(`${ccsuTitles.size + sem8.size} CCSU paper cards open chapters and topics (${ccsuDocs.length} units)`);
+if (!ccsuMissing.length && !ccsuOrphans.length) pass(`${ccsuTitles.size + sem8.size + btechCards.size} CCSU paper cards open chapters and topics (${ccsuDocs.length} units)`);
 
 // Computer Course: every module has lessons and a valid quiz
 const { COMPUTER_COURSE } = await import('../lib/data/computerCourse.mjs');

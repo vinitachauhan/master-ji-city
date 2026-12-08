@@ -61,22 +61,18 @@ function CollegeSubjects() {
                   <p className="mt-1 text-sm font-semibold text-neon">🎓 {CCSU_BTECH_LABEL} · {short} {sem} · {ccsu.length} subjects</p>
                   <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {ccsu.map((c) => {
+                      // every card opens its own chapters (course 'CCSU B.Tech', subject = card subtitle)
                       const linked = CCSU_NOTES_LINK[`Sem ${sem}|${c.title}`];
-                      // Sem 8 elective cards open their own units (course 'CCSU B.Tech', subject = card subtitle)
-                      const href = sem === 8 ? urlCollege.units('CCSU B.Tech', 8, c.subtitle)
-                        : linked && (data?.subjects || []).some((s) => s.subject === linked) ? urlCollege.units(course, sem, linked) : null;
-                      const open = !!href;
-                      const body = (
-                        <>
-                          <div className="text-lg font-bold">{c.title}</div>
-                          <div className="text-sm text-slate-400">{c.subtitle}</div>
-                          <div className={`mt-2 text-sm font-bold ${open ? 'text-neon' : 'text-slate-500'}`}>{open ? 'Open →' : '📝 Notes coming soon'}</div>
-                        </>
-                      );
-                      return open ? (
-                        <Link key={c.title} href={href}className="rounded-2xl border border-white/15 bg-navy-800 p-4 transition hover:-translate-y-0.5 hover:border-neon">{body}</Link>
-                      ) : (
-                        <div key={c.title} className="rounded-2xl border border-white/10 bg-navy-800/60 p-4">{body}</div>
+                      const notes = linked && (data?.subjects || []).some((s) => s.subject === linked) ? urlCollege.units(course, sem, linked) : null;
+                      return (
+                        <div key={c.title} className="rounded-2xl border border-white/15 bg-navy-800 transition hover:-translate-y-0.5 hover:border-neon">
+                          <Link href={urlCollege.units('CCSU B.Tech', sem, c.subtitle)} className="group block p-4 pb-2">
+                            <div className="text-lg font-bold group-hover:text-neon">{c.title}</div>
+                            <div className="text-sm text-slate-400">{c.subtitle}</div>
+                            <div className="mt-2 text-sm font-bold text-neon">📑 Chapters & topics →</div>
+                          </Link>
+                          {notes ? <Link href={notes} className="block px-4 pb-3 text-xs font-bold text-neon hover:underline">📘 More notes on the site →</Link> : <div className="pb-2" />}
+                        </div>
                       );
                     })}
                   </div>
