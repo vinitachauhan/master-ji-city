@@ -5,6 +5,8 @@ import { useSearchParams } from 'next/navigation';
 import { BRANCH_SUBJECTS, COURSES, READY_COURSES, baseSubject, periodOf } from '@/lib/data/college.mjs';
 import { Crumbs, useJson, withSuspense } from '@/components/study/common';
 import { urlCollege } from '@/lib/collegeNav.mjs';
+import CcsuNep from '@/components/study/CcsuNep';
+import { CCSU_BTECH, CCSU_BTECH_LABEL, CCSU_NOTES_LINK } from '@/lib/data/ccsuBtech.mjs';
 
 function CollegeSubjects() {
   const p = useSearchParams();
@@ -16,6 +18,8 @@ function CollegeSubjects() {
   const groupSubjects = BRANCH_SUBJECTS[course]?.[branch];
   const subjects = (data?.subjects || []).filter((s) => !groupSubjects || groupSubjects.includes(baseSubject(s.subject)));
   const single = (info?.semesters || 1) === 1;
+  // B.Tech (all branches): CCSU Meerut (SCRIET) 2025-26 semester-wise subjects
+  const ccsu = course === 'B.Tech' ? CCSU_BTECH[branch]?.[`Sem ${sem}`] || null : null;
   const period = periodOf(course);
   const short = period === 'Year' ? 'Year' : 'Sem';
   // subjects with several books ("Maths - Book 1") are shown together under the subject name
@@ -31,11 +35,14 @@ function CollegeSubjects() {
             <h1 className="mt-3 text-3xl font-extrabold sm:text-5xl">{course}{branch ? <span className="text-neon"> · {branch}</span> : ''}</h1>
             {groupSubjects && <p className="mt-2 text-slate-300">This group has {groupSubjects.length} subjects in every {period.toLowerCase()}: <b className="text-white">{groupSubjects.join(' + ')}</b>{books ? ' - 3 books of each subject every year (9 books per subject in 3 years).' : ''}</p>}
             {info.branches.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {info.branches.map((b) => (
-                  <Link key={b} href={urlCollege.subjects(course, sem, b)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${branch === b ? 'bg-white text-navy-900' : 'bg-white/10 hover:bg-white/20'}`}>{b}</Link>
-                ))}
-              </div>
+              <section className="mt-5">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">1. Choose a branch</h2>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {info.branches.map((b) => (
+                    <Link key={b} href={urlCollege.subjects(course, sem, b)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${branch === b ? 'bg-white text-navy-900' : 'bg-white/10 hover:bg-white/20'}`}>{b}</Link>
+                  ))}
+                </div>
+              </section>
             )}
             {!single && (
               <section className="mt-5">
@@ -49,7 +56,29 @@ function CollegeSubjects() {
             )}
             <section className="mt-5">
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">{single ? '2' : '3'}. Choose a subject</h2>
-              {!data ? <p className="mt-2 text-slate-300">Loading...</p> : subjects.length === 0 ? (
+              {ccsu ? (
+                <>
+                  <p className="mt-1 text-sm font-semibold text-neon">🎓 {CCSU_BTECH_LABEL} · {short} {sem} · {ccsu.length} subjects</p>
+                  <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {ccsu.map((c) => {
+                      const linked = CCSU_NOTES_LINK[`Sem ${sem}|${c.title}`];
+                      const open = linked && (data?.subjects || []).some((s) => s.subject === linked);
+                      const body = (
+                        <>
+                          <div className="text-lg font-bold">{c.title}</div>
+                          <div className="text-sm text-slate-400">{c.subtitle}</div>
+                          <div className={`mt-2 text-sm font-bold ${open ? 'text-neon' : 'text-slate-500'}`}>{open ? 'Open →' : '📝 Notes coming soon'}</div>
+                        </>
+                      );
+                      return open ? (
+                        <Link key={c.title} href={urlCollege.units(course, sem, linked)} className="rounded-2xl border border-white/15 bg-navy-800 p-4 transition hover:-translate-y-0.5 hover:border-neon">{body}</Link>
+                      ) : (
+                        <div key={c.title} className="rounded-2xl border border-white/10 bg-navy-800/60 p-4">{body}</div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : !data ? <p className="mt-2 text-slate-300">Loading...</p> : subjects.length === 0 ? (
                 <div className="mt-2 rounded-xl border border-white/15 bg-navy-800 p-5">
                   <p className="font-semibold">⏳ {course}{branch ? ` (${branch})` : ''} - {period} {sem} data is being added soon.</p>
                   <p className="mt-1 text-slate-300">Ready now (Semester 1): {READY_COURSES.join(', ')}. More semesters can be added from the Admin Panel (College Study).</p>
@@ -85,8 +114,9 @@ function CollegeSubjects() {
                   ))}
                 </div>
               )}
-              {course === 'B.Tech' && subjects.length > 0 && <p className="mt-2 text-xs text-slate-400">Semester 1 subjects are common to all branches - CSE, Mechanical, Civil and Electrical.</p>}
+              {course === 'B.Tech' && !ccsu && subjects.length > 0 && <p className="mt-2 text-xs text-slate-400">Semester 1 subjects are common to all branches - CSE, Mechanical, Civil and Electrical.</p>}
             </section>
+            <CcsuNep course={course} sem={sem} branch={branch} ccsuSem={p.get('ccsu')} />
             {course === 'Computer Courses' && (
               <div className="mt-5 grid gap-3 md:grid-cols-2">
                 <Link href="/computer-course" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neon bg-neon/10 p-4">
