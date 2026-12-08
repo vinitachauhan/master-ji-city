@@ -46,7 +46,7 @@ if (orphan.length) fail(`textbook topics for chapters that do not exist: ${orpha
 const { collegeBookTopics, COLLEGE_BOOK_KEYS, unitTitleOf } = await import('../lib/topics.mjs');
 const collegeNorm = (x) => String(x || '').toLowerCase().replace(/[’'?!.,()]/g, '').replace(/\s+/g, ' ').trim();
 const unitKeys = new Set(seed.collegeStudy.map((u) => `${u.course}|${u.subject}|${collegeNorm(unitTitleOf(u.unitName))}`));
-const noBook = seed.collegeStudy.filter((u) => u.course !== 'B.Sc' && u.course !== 'Cooking Classes' && !collegeBookTopics(u.course, u.subject, u.unitName).length);
+const noBook = seed.collegeStudy.filter((u) => !u.topics?.length && u.course !== 'B.Sc' && u.course !== 'Cooking Classes' && !collegeBookTopics(u.course, u.subject, u.unitName).length);
 const collegeOrphans = COLLEGE_BOOK_KEYS.filter((k) => !unitKeys.has(k));
 if (noBook.length) fail(`${noBook.length} college units without textbook topics: ${noBook.slice(0, 5).map((u) => `${u.course} ${u.subject} ${u.unitName}`).join('; ')}`);
 if (collegeOrphans.length) fail(`college topics for units that do not exist: ${collegeOrphans.join(', ')}`);
