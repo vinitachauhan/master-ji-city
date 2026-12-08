@@ -7,7 +7,7 @@ import { COURSES, READY_COURSES } from '@/lib/data/college.mjs';
 import { withSuspense } from '@/components/study/common';
 import { urlCollege } from '@/lib/collegeNav.mjs';
 
-const EMOJI = { 'B.Tech': '⚙️', 'B.Sc': '🔬', 'B.Com': '📊', 'B.A.': '📜', BCA: '💻', BBA: '💼', Nursing: '🩺', 'B.Pharmacy': '💊', 'B.Ed': '🧑‍🏫', LLB: '⚖️', MBBS: '🏥', 'B.Sc Agriculture': '🌾', 'BJMC (Mass Comm)': '🎙️', 'Hotel Management': '🏨', 'Fashion Design': '👗', 'Polytechnic Diploma': '🛠️', 'CA Foundation': '🧮', ITI: '🔧', 'Computer Courses': '🖥️', 'Cooking Classes': '🍳' };
+const EMOJI = { 'B.Tech': '⚙️', 'B.Sc': '🔬', 'B.Com': '📊', 'B.A.': '📜', BCA: '💻', BBA: '💼', MCA: '🖥️', MBA: '📈', Nursing: '🩺', 'B.Pharmacy': '💊', 'B.Ed': '🧑‍🏫', LLB: '⚖️', MBBS: '🏥', 'B.Sc Agriculture': '🌾', 'BJMC (Mass Comm)': '🎙️', 'Hotel Management': '🏨', 'Fashion Design': '👗', 'Polytechnic Diploma': '🛠️', 'CA Foundation': '🧮', ITI: '🔧', 'Computer Courses': '🖥️', 'Cooking Classes': '🍳' };
 
 function CollegeStudy() {
   const router = useRouter();
