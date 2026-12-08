@@ -8,13 +8,17 @@ import { CCSU_NEP_LABEL, CCSU_RULES, ccsuUgNep2026 as D, CCSU_BSC_GROUPS, BA_SUB
 
 export const CCSU_NEP_COURSES = ['B.Sc', 'B.Com', 'B.A.'];
 
-const Paper = ({ p, course, semKey }) => {
+// Every paper opens its own chapters (units) and topics: /college-study/units?course=CCSU …&sem=N&subject=<paper title>
+const Paper = ({ p, course, semKey, ck }) => {
   const notes = CCSU_NOTES[`${course}|${semKey}|${p.title}`];
   return (
-    <li className="rounded-lg bg-navy-900/60 px-3 py-2">
-      <div className={`text-[11px] font-bold tracking-wider ${/PRACTICAL/.test(p.label) ? 'text-amber-300' : /ELECTIVE/.test(p.label) ? 'text-sky-300' : 'text-neon'}`}>{p.label}</div>
-      <div className="font-semibold">{p.title}</div>
-      {notes && <Link href={urlCollege.units(...notes)} className="mt-1 inline-block text-xs font-bold text-neon hover:underline">📘 Notes on the site →</Link>}
+    <li className="rounded-lg bg-navy-900/60 transition hover:bg-navy-900">
+      <Link href={urlCollege.units(ck, Number(semKey.slice(4)), p.title)} className="group block px-3 pt-2 pb-1">
+        <div className={`text-[11px] font-bold tracking-wider ${/PRACTICAL/.test(p.label) ? 'text-amber-300' : /ELECTIVE/.test(p.label) ? 'text-sky-300' : 'text-neon'}`}>{p.label}</div>
+        <div className="font-semibold group-hover:text-neon">{p.title}</div>
+        <div className="text-xs font-bold text-slate-400 group-hover:text-neon">📑 Chapters & topics →</div>
+      </Link>
+      {notes ? <Link href={urlCollege.units(...notes)} className="block px-3 pb-2 text-xs font-bold text-neon hover:underline">📘 More notes on the site →</Link> : <div className="pb-1" />}
     </li>
   );
 };
@@ -71,21 +75,21 @@ export default function CcsuNep({ course, sem, branch, ccsuSem }) {
         {group && Object.entries(D[group.key]).map(([sub, sems]) => (
           <Card key={sub} title={sub} sub={`Major · ${semKey}`}
             footer={<Link href={urlCollege.subjects('B.Sc', year, branch)} className="mt-2 inline-block text-xs font-bold text-neon hover:underline">📘 Year {year} notes of {BSC_SITE_SUBJECT[sub]} (year-wise books) →</Link>}>
-            {sems[semKey].map((p) => <Paper key={p.title} p={p} course={course} semKey={semKey} />)}
+            {sems[semKey].map((p) => <Paper key={p.title} p={p} course={course} semKey={semKey} ck="CCSU B.Sc" />)}
           </Card>
         ))}
         {course === 'B.A.' && ba.map((sub) => (
           <Card key={sub} title={sub} sub={`Major · ${semKey}`}>
-            {D.BA_Subjects[sub][semKey].map((p) => <Paper key={p.title} p={p} course={course} semKey={semKey} />)}
+            {D.BA_Subjects[sub][semKey].map((p) => <Paper key={p.title} p={p} course={course} semKey={semKey} ck="CCSU B.A." />)}
           </Card>
         ))}
         {course === 'B.Com' && (
           <Card title="B.Com Papers" sub={`${semKey} · core + elective`}>
-            {D.BCom[semKey].map((p) => <Paper key={p.title} p={p} course={course} semKey={semKey} />)}
+            {D.BCom[semKey].map((p) => <Paper key={p.title} p={p} course={course} semKey={semKey} ck="CCSU B.Com" />)}
           </Card>
         )}
         <Card title="Co-Curricular" sub={`${semKey} · compulsory for B.A., B.Sc and B.Com`}>
-          {D.CoCurricular[semKey].map((p) => <Paper key={p.title} p={p} course={course} semKey={semKey} />)}
+          {D.CoCurricular[semKey].map((p) => <Paper key={p.title} p={p} course={course} semKey={semKey} ck="CCSU Co-Curricular" />)}
         </Card>
       </div>
       {course === 'B.Sc' && !group && <p className="mt-3 text-sm text-slate-300">Choose the Maths Group (PCM) or Biology Group (ZBC) above to see its CCSU papers.</p>}

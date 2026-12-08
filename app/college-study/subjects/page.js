@@ -62,7 +62,10 @@ function CollegeSubjects() {
                   <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {ccsu.map((c) => {
                       const linked = CCSU_NOTES_LINK[`Sem ${sem}|${c.title}`];
-                      const open = linked && (data?.subjects || []).some((s) => s.subject === linked);
+                      // Sem 8 elective cards open their own units (course 'CCSU B.Tech', subject = card subtitle)
+                      const href = sem === 8 ? urlCollege.units('CCSU B.Tech', 8, c.subtitle)
+                        : linked && (data?.subjects || []).some((s) => s.subject === linked) ? urlCollege.units(course, sem, linked) : null;
+                      const open = !!href;
                       const body = (
                         <>
                           <div className="text-lg font-bold">{c.title}</div>
@@ -71,7 +74,7 @@ function CollegeSubjects() {
                         </>
                       );
                       return open ? (
-                        <Link key={c.title} href={urlCollege.units(course, sem, linked)} className="rounded-2xl border border-white/15 bg-navy-800 p-4 transition hover:-translate-y-0.5 hover:border-neon">{body}</Link>
+                        <Link key={c.title} href={href}className="rounded-2xl border border-white/15 bg-navy-800 p-4 transition hover:-translate-y-0.5 hover:border-neon">{body}</Link>
                       ) : (
                         <div key={c.title} className="rounded-2xl border border-white/10 bg-navy-800/60 p-4">{body}</div>
                       );
