@@ -22,6 +22,33 @@ The multi-tenant core from the requirements draft v0.1. It uses the resolutions 
 | Nightly run: metering + subscription clock (`npm run jobs`) | `src/jobs-cli.ts` |
 | HTTP API (Fastify) | `src/app.ts` |
 
+## Try it without Docker (demo mode)
+
+```bash
+cd edusaas && npm install && npm run demo        # API on :4100, PGlite data in edusaas/.demo-data
+cd edusaas/web && npm install && npm run dev     # open http://localhost:5180 (second terminal)
+```
+
+The demo comes with:
+
+- a seeded Super Admin, `admin@demo.local` / `demo-admin-password`;
+- a Support Lead, `lead@demo.local` / `demo-lead-password`;
+- a school, `owner@demo.local` / `demo-owner-password`, with organisation `sunrise`, 36 students and prices.
+
+Outside production, the console login screen shows the authenticator code and the signup screen shows the OTP. To start fresh, delete `.demo-data`.
+
+## Frontend (`web/`)
+
+React 18 + Vite + Tailwind, one app with three parts:
+
+| Part | Pages |
+|---|---|
+| Public | `/` · `/signup` (details → OTP → ready) · `/login` · `/orgs` (tenant switcher) |
+| Tenant app | `/t/:sub`: overview (plan, modules, permissions, early-access flags), branches, audit log, support-access approvals. It also shows trial, read-only, past-due and support-session banners. Menus follow the user's permissions. |
+| Super Admin console | `/console`: MFA login and enrolment, tenants, tenant detail (trial, complimentary access, suspend / reactivate / archive, offline payment, quote, request support access), support access (approve / start / end), plans & pricing (USD slabs, INR price book), feature flags, audit log |
+
+In production the tenant app is served on `<subdomain>.edusaas.app` and the console on its own host (`EDUSAAS_CONSOLE_HOST`). Locally, both run on the one dev server, which forwards `/v1` to the API.
+
 ## Run locally
 
 Requires Node 20.12+ and Docker Desktop.
@@ -90,7 +117,7 @@ POST /v1/console/impersonations  and  /:id/approve | /:id/start | /:id/end
 
 ## Not in this step (rest of Stage A)
 
-- Tenant app and console frontends.
+- Tenant-app modules beyond the foundation: people, attendance, fees and the rest (later stages).
 - Payment gateway adapters: Razorpay or Cashfree for INR, Stripe for USD. Checkout, webhooks that call `recordPayment` / `recordRenewalFailed`, the retry schedule, and invoices with GST.
 - A DLT-registered SMS / WhatsApp OTP sender. Development prints codes to the console.
 - Hosting the nightly `npm run jobs` on a scheduler, and choosing the exchange-rate source.

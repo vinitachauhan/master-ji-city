@@ -10,6 +10,7 @@ import {
   changeState, consoleLogin, grantComplimentary, listTenants, platformAuditLog, quoteForTenant,
   requirePlatform, setCountryPrice, setSlabPrice, setTrialEnd, staffFromToken,
 } from './services/console';
+import { listImpersonations, pendingTenantImpersonations, pricingTables, signupOptions, tenantDetail } from './services/views';
 import { recordOfflinePayment } from './services/billing';
 import { flagsForTenant, listFlags, setFlag } from './services/flags';
 import { approveImpersonation, endImpersonation, requestImpersonation, startImpersonation, tenantDecideImpersonation } from './services/impersonation';
@@ -33,6 +34,7 @@ export function buildApp(deps: Deps) {
   app.get('/health', async () => ({ ok: true }));
 
   // ---------- public: signup and login ----------
+  app.get('/v1/signup/options', async () => signupOptions(deps));
   app.post('/v1/signup/otp', async (req) => requestSignupOtp(deps, (req.body as any)?.phone));
   app.post('/v1/signup', async (req, reply) => {
     const b = (req.body ?? {}) as any;
@@ -52,11 +54,12 @@ export function buildApp(deps: Deps) {
   };
   app.get('/v1/t/:sub/me/permissions', async (req) => {
     const ctx = await ctxOf(req);
-    return { tenant: { id: ctx.tenant.id, name: ctx.tenant.name, orgType: ctx.tenant.org_type }, state: ctx.access.state, permissions: permissionsOf(ctx), flags: await flagsForTenant(deps, { tenantId: ctx.tenant.id, orgType: ctx.tenant.org_type }), impersonated: !!ctx.session.impersonationId };
+    return { tenant: { id: ctx.tenant.id, name: ctx.tenant.name, orgType: ctx.tenant.org_type, subdomain: ctx.tenant.subdomain, region: ctx.tenant.region, currency: ctx.tenant.currency }, state: ctx.access.state, plan: ctx.subscription.planId, trialEndsAt: ctx.subscription.trialEndsAt, periodEnd: ctx.subscription.periodEnd, modules: ctx.access.planModules, permissions: permissionsOf(ctx), flags: await flagsForTenant(deps, { tenantId: ctx.tenant.id, orgType: ctx.tenant.org_type }), impersonated: !!ctx.session.impersonationId };
   });
   app.get('/v1/t/:sub/branches', async (req) => ({ branches: await listBranches(deps, await ctxOf(req)) }));
   app.post('/v1/t/:sub/branches', async (req, reply) => reply.status(201).send(await createBranch(deps, await ctxOf(req), (req.body as any)?.name)));
   app.get('/v1/t/:sub/audit', async (req) => ({ entries: await tenantAuditLog(deps, await ctxOf(req)) }));
+  app.get('/v1/t/:sub/impersonations', async (req) => ({ requests: await pendingTenantImpersonations(deps, await ctxOf(req)) }));
   app.post('/v1/t/:sub/impersonations/:id/decision', async (req) =>
     tenantDecideImpersonation(deps, await ctxOf(req), (req.params as any).id, (req.body as any)?.approve === true));
 
@@ -76,6 +79,9 @@ export function buildApp(deps: Deps) {
       return { id: s.id, email: s.email, permissions: s.permissions };
     });
     c.get('/tenants', async (req) => ({ tenants: await listTenants(deps, await staff(req), req.query as any) }));
+    c.get('/tenants/:id', async (req) => tenantDetail(deps, await staff(req), params(req).id));
+    c.get('/pricing', async (req) => pricingTables(deps, await staff(req)));
+    c.get('/impersonations', async (req) => ({ requests: await listImpersonations(deps, await staff(req)) }));
     c.post('/tenants/:id/trial', async (req) => setTrialEnd(deps, await staff(req), params(req).id, new Date(body(req).endsAt)));
     c.post('/tenants/:id/complimentary', async (req) => {
       const b = body(req);

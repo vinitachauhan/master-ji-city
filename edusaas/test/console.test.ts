@@ -39,8 +39,17 @@ describe('console login', () => {
     const ok = await env.call('POST', '/v1/console/login', { body: { email: 'new@platform.test', password: 'staff-password-123', code: totp(step1.body.secret, env.clock.now.getTime()) } });
     expect(ok.body.status).toBe('ok');
     const again = await env.call('POST', '/v1/console/login', { body: { email: 'new@platform.test', password: 'staff-password-123' } });
-    expect(again.body).toEqual({ status: 'mfa_required' });
+    expect(again.body).toMatchObject({ status: 'mfa_required' });
     expect((await env.call('POST', '/v1/console/login', { body: { email: 'new@platform.test', password: 'wrong-password' } })).status).toBe(401);
+  });
+
+  it('never returns the authenticator code in production', async () => {
+    const prod = await makeEnv({ env: 'production' });
+    await createPlatformUser(prod.deps, { email: 'p@platform.test', name: 'P', password: 'staff-password-123', roles: ['finance'] }, null);
+    const r = await prod.call('POST', '/v1/console/login', { body: { email: 'p@platform.test', password: 'staff-password-123' } });
+    expect(r.body.status).toBe('mfa_enrolment_required');
+    expect(r.body.devCode).toBeUndefined();
+    await prod.close();
   });
 
   it('keeps tenant and console tokens apart', async () => {

@@ -13,6 +13,7 @@
     "migrate": "tsx src/db/migrate-cli.ts",
     "seed": "tsx src/db/seed-cli.ts",
     "jobs": "tsx src/jobs-cli.ts",
+    "demo": "tsx src/demo-server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

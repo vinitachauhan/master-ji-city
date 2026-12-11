@@ -1,6 +1,6 @@
 // Super Admin console: platform staff login (MFA is mandatory), tenant management, plans and pricing.
 // Every action checks a platform permission and writes the platform audit log.
-import { hashPassword, newTotpSecret, signToken, verifyPassword, verifyToken, verifyTotp } from '../lib/crypto';
+import { hashPassword, newTotpSecret, signToken, totp, verifyPassword, verifyToken, verifyTotp } from '../lib/crypto';
 import { badRequest, conflict, forbidden, notFound, unauthorized } from '../lib/errors';
 import { hasPlatformPermission, type PlatformPermission } from '../domain/permissions';
 import { transition, type SubState } from '../domain/subscription';
@@ -29,12 +29,16 @@ async function staffPermissions(deps: Deps, staffId: string) {
   return [...new Set(r.rows.flatMap((x) => x.permissions))];
 }
 
+// Outside production the current code is returned, like the signup OTP, so local demos work without a phone.
+const devCodeFor = (deps: Deps) => (secret: string) => (deps.config.env !== 'production' ? { devCode: totp(secret, deps.now().getTime()) } : {});
+
 /** Step 1: password. Staff without MFA get an enrolment secret and must confirm a code before any session. */
 export async function consoleLogin(deps: Deps, input: { email: string; password: string; code?: string }) {
   const r = await deps.control.query<{ id: string; email: string; password_hash: string; mfa_secret: string | null; mfa_enabled: boolean; active: boolean }>(
     'SELECT id, email, password_hash, mfa_secret, mfa_enabled, active FROM platform_user WHERE email = $1', [String(input.email || '').toLowerCase()]);
   const u = r.rows[0];
   if (!u || !u.active || !verifyPassword(String(input.password || ''), u.password_hash)) throw unauthorized('Email or password is not correct');
+  const devCode = devCodeFor(deps);
 
   if (!u.mfa_enabled) {
     let secret = u.mfa_secret;
@@ -43,13 +47,13 @@ export async function consoleLogin(deps: Deps, input: { email: string; password:
       await deps.control.query('UPDATE platform_user SET mfa_secret = $2 WHERE id = $1', [u.id, secret]);
     }
     if (!input.code) {
-      return { status: 'mfa_enrolment_required' as const, secret, otpauthUrl: `otpauth://totp/EduSaaS%20Console:${encodeURIComponent(u.email)}?secret=${secret}&issuer=EduSaaS%20Console` };
+      return { status: 'mfa_enrolment_required' as const, secret, otpauthUrl: `otpauth://totp/EduSaaS%20Console:${encodeURIComponent(u.email)}?secret=${secret}&issuer=EduSaaS%20Console`, ...devCode(secret) };
     }
     if (!verifyTotp(secret, input.code, deps.now().getTime())) throw unauthorized('The authenticator code is not correct');
     await deps.control.query('UPDATE platform_user SET mfa_enabled = true WHERE id = $1', [u.id]);
     await platformAudit(deps.control, { actorKind: 'platform', actorId: u.id, action: 'staff.mfa_enrolled' });
   } else {
-    if (!input.code) return { status: 'mfa_required' as const };
+    if (!input.code) return { status: 'mfa_required' as const, ...devCode(u.mfa_secret!) };
     if (!verifyTotp(u.mfa_secret!, input.code, deps.now().getTime())) throw unauthorized('The authenticator code is not correct');
   }
   await platformAudit(deps.control, { actorKind: 'platform', actorId: u.id, action: 'staff.login' });

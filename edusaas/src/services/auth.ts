@@ -50,7 +50,7 @@ export async function tenantBySubdomain(deps: Deps, subdomain: string): Promise<
   return t;
 }
 
-export type TenantContext = { tenant: TenantRow; session: Session; membershipId: string; access: AccessContext };
+export type TenantContext = { tenant: TenantRow; session: Session; membershipId: string; access: AccessContext; subscription: { planId: string; trialEndsAt: Date | null; periodEnd: Date | null } };
 
 /** Builds everything Flow 3 needs: subscription state and plan modules (control), roles and scopes (region). */
 export async function tenantContext(deps: Deps, subdomain: string, session: Session): Promise<TenantContext> {
@@ -58,8 +58,8 @@ export async function tenantContext(deps: Deps, subdomain: string, session: Sess
   const link = await deps.control.query('SELECT 1 FROM user_tenant WHERE user_id = $1 AND tenant_id = $2', [session.userId, tenant.id]);
   if (!link.rows.length) throw forbidden('not_a_member', 'You are not a member of this organisation');
 
-  const sub = await deps.control.query<{ state: SubState; modules: string[] }>(
-    'SELECT s.state, p.modules FROM subscription s JOIN plan p ON p.id = s.plan_id WHERE s.tenant_id = $1', [tenant.id]);
+  const sub = await deps.control.query<{ state: SubState; modules: string[]; plan_id: string; trial_ends_at: Date | null; current_period_end: Date | null }>(
+    'SELECT s.state, p.modules, s.plan_id, s.trial_ends_at, s.current_period_end FROM subscription s JOIN plan p ON p.id = s.plan_id WHERE s.tenant_id = $1', [tenant.id]);
   if (!sub.rows[0]) throw forbidden('no_subscription', 'This organisation has no subscription');
 
   const { membershipId, grants } = await withTenant(regionDb(deps, tenant.region), tenant.id, async (tx) => {
@@ -74,7 +74,8 @@ export async function tenantContext(deps: Deps, subdomain: string, session: Sess
       grants: g.rows.map((x) => ({ roleKey: x.key, permissions: x.permissions, scope: { type: x.scope_type, id: x.scope_id } })),
     };
   });
-  return { tenant, session, membershipId, access: { state: sub.rows[0].state, planModules: sub.rows[0].modules, grants } };
+  const sr = sub.rows[0];
+  return { tenant, session, membershipId, access: { state: sr.state, planModules: sr.modules, grants }, subscription: { planId: sr.plan_id, trialEndsAt: sr.trial_ends_at, periodEnd: sr.current_period_end } };
 }
 
 export function requirePermission(ctx: TenantContext, permission: string, resource: Resource = {}) {
