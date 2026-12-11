@@ -6,7 +6,7 @@ import { tenantAudit } from './audit';
 import { requirePermission, type TenantContext } from './auth';
 import { regionDb, type Deps } from './deps';
 
-const actor = (ctx: TenantContext) =>
+export const actor = (ctx: TenantContext) =>
   ctx.session.impersonationId
     ? { actorKind: 'platform' as const, actorId: null, detail: { impersonation: ctx.session.impersonationId, asUser: ctx.session.userId } }
     : { actorKind: 'user' as const, actorId: ctx.session.userId, detail: {} };

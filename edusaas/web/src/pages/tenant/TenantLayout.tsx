@@ -12,11 +12,14 @@ export type Me = {
 const MeContext = createContext<{ me: Me; reload: () => void; can: (p: string) => boolean } | null>(null);
 export const useMe = () => useContext(MeContext)!;
 
-const NAV = [
+const NAV: { to: string; label: string; perm: string[] | null }[] = [
   { to: '', label: 'Overview', perm: null },
-  { to: 'branches', label: 'Branches', perm: 'branches.view' },
-  { to: 'audit', label: 'Audit log', perm: 'audit.view' },
-  { to: 'support-access', label: 'Support access', perm: 'impersonation.approve' },
+  { to: 'students', label: 'Students', perm: ['people.view'] },
+  { to: 'attendance', label: 'Attendance', perm: ['attendance.view', 'attendance.mark'] },
+  { to: 'fees', label: 'Fees', perm: ['fees.view'] },
+  { to: 'branches', label: 'Branches', perm: ['branches.view'] },
+  { to: 'audit', label: 'Audit log', perm: ['audit.view'] },
+  { to: 'support-access', label: 'Support access', perm: ['impersonation.approve'] },
 ];
 
 function StateBanner({ me }: { me: Me }) {
@@ -38,7 +41,7 @@ function SupportBanner() {
     nav('/console/impersonations');
   };
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 bg-red-600 px-4 py-2 text-sm text-white">
+    <div className="flex flex-wrap items-center justify-between gap-2 bg-red-600 px-4 py-2 text-sm text-white print:hidden">
       <span><b>Support session</b> — you are acting as this organisation's user. Everything is recorded in their audit log. Ends {date(imp.expiresAt)} {new Date(imp.expiresAt).toLocaleTimeString()}.</span>
       <button className="rounded bg-white/20 px-2 py-1 hover:bg-white/30" onClick={end}>End support session</button>
     </div>
@@ -72,12 +75,12 @@ export default function TenantLayout() {
     <MeContext.Provider value={{ me: data, reload: me.reload, can }}>
       <SupportBanner />
       <div className="flex min-h-screen">
-        <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white p-4 md:block">
+        <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white p-4 md:block print:hidden">
           <div className="mb-1 font-semibold text-slate-900">{data.tenant.name}</div>
           <div className="mb-5 flex items-center gap-2 text-xs text-slate-500"><span>{data.plan}</span><Badge value={data.state} /></div>
           <nav className="space-y-1">
-            {NAV.filter((n) => !n.perm || can(n.perm)).map((n) => (
-              <NavLink key={n.to} to={n.to} end className={({ isActive }) => `block rounded-md px-3 py-2 text-sm ${isActive ? 'bg-brand-50 font-medium text-brand-700' : 'text-slate-600 hover:bg-slate-50'}`}>{n.label}</NavLink>
+            {NAV.filter((n) => !n.perm || n.perm.some(can)).map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.to === ''} className={({ isActive }) => `block rounded-md px-3 py-2 text-sm ${isActive ? 'bg-brand-50 font-medium text-brand-700' : 'text-slate-600 hover:bg-slate-50'}`}>{n.label}</NavLink>
             ))}
           </nav>
           {!data.impersonated && (
@@ -88,10 +91,10 @@ export default function TenantLayout() {
           )}
         </aside>
         <main className="flex-1 p-4 md:p-8">
-          <nav className="mb-4 flex gap-2 overflow-x-auto md:hidden">
-            {NAV.filter((n) => !n.perm || can(n.perm)).map((n) => <NavLink key={n.to} to={n.to} end className="btn-secondary whitespace-nowrap">{n.label}</NavLink>)}
+          <nav className="mb-4 flex gap-2 overflow-x-auto md:hidden print:hidden">
+            {NAV.filter((n) => !n.perm || n.perm.some(can)).map((n) => <NavLink key={n.to} to={n.to} end={n.to === ''} className="btn-secondary whitespace-nowrap">{n.label}</NavLink>)}
           </nav>
-          <div className="mb-5"><StateBanner me={data} /></div>
+          <div className="mb-5 print:hidden"><StateBanner me={data} /></div>
           <Outlet />
         </main>
       </div>

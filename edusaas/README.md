@@ -20,6 +20,9 @@ The multi-tenant core from the requirements draft v0.1. It uses the resolutions 
 | Exchange rates for converted currencies (pluggable source, bad values skipped) | `refreshRates` in `src/services/billing.ts` |
 | Feature flags: named tenants, plan, org type, stable % rollout | `src/domain/flags.ts`, `src/services/flags.ts` |
 | Nightly run: metering + subscription clock (`npm run jobs`) | `src/jobs-cli.ts` |
+| **Students and classes**: admission (unique admission no., guardian), class changes, leaving and restoring, plan student limit | `src/services/school/people.ts` |
+| **Attendance**: daily register per class; teachers mark only their classes; past days locked (`attendance.edit_locked`, audited with before/after); summary with % | `src/services/school/attendance.ts` |
+| **Fees**: fee items per class or for everyone; late joiners charged fees not yet due; concessions; collection with numbered receipts; refunds; dues and overdue | `src/services/school/fees.ts` |
 | HTTP API (Fastify) | `src/app.ts` |
 
 ## Try it without Docker (demo mode)
@@ -33,7 +36,7 @@ The demo comes with:
 
 - a seeded Super Admin, `admin@demo.local` / `demo-admin-password`;
 - a Support Lead, `lead@demo.local` / `demo-lead-password`;
-- a school, `owner@demo.local` / `demo-owner-password`, with organisation `sunrise`, 36 students and prices.
+- a school, `owner@demo.local` / `demo-owner-password`, with organisation `sunrise`: 3 classes, 36 students with guardians, two fees, some payments, yesterday's attendance, and prices.
 
 Outside production, the console login screen shows the authenticator code and the signup screen shows the OTP. To start fresh, delete `.demo-data`.
 
@@ -44,7 +47,7 @@ React 18 + Vite + Tailwind, one app with three parts:
 | Part | Pages |
 |---|---|
 | Public | `/` · `/signup` (details → OTP → ready) · `/login` · `/orgs` (tenant switcher) |
-| Tenant app | `/t/:sub`: overview (plan, modules, permissions, early-access flags), branches, audit log, support-access approvals. It also shows trial, read-only, past-due and support-session banners. Menus follow the user's permissions. |
+| Tenant app | `/t/:sub`: overview (today's numbers, plan, permissions), **students** (classes, admit, change class, left school), **attendance** (register with P/A/L/Leave, locked days, summary), **fees** (dues and collection, fee items, student ledger with concessions and refunds, printable receipt), branches, audit log, support-access approvals. It also shows trial, read-only, past-due and support-session banners. Menus follow the user's permissions. |
 | Super Admin console | `/console`: MFA login and enrolment, tenants, tenant detail (trial, complimentary access, suspend / reactivate / archive, offline payment, quote, request support access), support access (approve / start / end), plans & pricing (USD slabs, INR price book), feature flags, audit log |
 
 In production the tenant app is served on `<subdomain>.edusaas.app` and the console on its own host (`EDUSAAS_CONSOLE_HOST`). Locally, both run on the one dev server, which forwards `/v1` to the API.
@@ -117,7 +120,9 @@ POST /v1/console/impersonations  and  /:id/approve | /:id/start | /:id/end
 
 ## Not in this step (rest of Stage A)
 
-- Tenant-app modules beyond the foundation: people, attendance, fees and the rest (later stages).
+- Staff management in the tenant app (invite staff, give roles and scopes): roles and scopes are enforced today, but staff are added from the database.
+- Further modules: timetable, notices, marks and results, and the rest (later stages).
+- Online fee payment for parents and SMS/WhatsApp due reminders.
 - Payment gateway adapters: Razorpay or Cashfree for INR, Stripe for USD. Checkout, webhooks that call `recordPayment` / `recordRenewalFailed`, the retry schedule, and invoices with GST.
 - A DLT-registered SMS / WhatsApp OTP sender. Development prints codes to the console.
 - Hosting the nightly `npm run jobs` on a scheduler, and choosing the exchange-rate source.

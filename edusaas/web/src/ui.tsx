@@ -53,6 +53,8 @@ const STATE_STYLE: Record<string, string> = {
   cancelled: 'bg-slate-200 text-slate-700', deleted: 'bg-slate-200 text-slate-500',
   requested: 'bg-amber-100 text-amber-900', awaiting_tenant: 'bg-violet-100 text-violet-800', approved: 'bg-brand-100 text-brand-700',
   started: 'bg-red-100 text-red-800', ended: 'bg-slate-200 text-slate-700', denied: 'bg-slate-200 text-slate-700',
+  paid: 'bg-emerald-100 text-emerald-800', part_paid: 'bg-amber-100 text-amber-900', overdue: 'bg-red-100 text-red-800', due: 'bg-slate-100 text-slate-700',
+  archived: 'bg-slate-200 text-slate-700', transferred: 'bg-slate-200 text-slate-700',
 };
 export const Badge = ({ value }: { value: string }) => (
   <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATE_STYLE[value] ?? 'bg-slate-100 text-slate-700'}`}>{value.replace(/_/g, ' ')}</span>

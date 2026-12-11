@@ -48,15 +48,31 @@ if (!seeded.rows.length) {
     owner: { name: 'Demo Owner', email: DEMO.ownerEmail, phone: DEMO.ownerPhone, password: DEMO.ownerPassword },
     otp: { challengeId: otp.challengeId, code: (otp as any).devCode },
   });
+  // classes, students with guardians, two fee items, a few payments and yesterday's attendance
+  const FIRST = ['Aarav', 'Ananya', 'Ishaan', 'Diya', 'Kabir', 'Meera', 'Rohan', 'Saanvi', 'Vihaan', 'Aditi', 'Arjun', 'Kiara'];
+  const LAST = ['Sharma', 'Verma', 'Gupta', 'Singh', 'Khan', 'Patel', 'Reddy', 'Iyer', 'Das', 'Mehta', 'Joshi', 'Nair'];
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
   await withTenant(deps.regions.in, t.tenantId, async (tx) => {
     const b = (await tx.query<{ id: string }>('SELECT id FROM branch LIMIT 1')).rows[0].id;
-    for (const cls of ['Class 5-A', 'Class 5-B', 'Class 6-A']) {
+    const tuition = (await tx.query<{ id: string }>(`INSERT INTO fee_item (name, amount_minor, due_date) VALUES ('Term 2 tuition', 450000, $1) RETURNING id`, [day(20)])).rows[0].id;
+    const annual = (await tx.query<{ id: string }>(`INSERT INTO fee_item (name, amount_minor, due_date) VALUES ('Annual day', 50000, $1) RETURNING id`, [day(-5)])).rows[0].id;
+    let n = 0;
+    let receipt = 1;
+    for (const [ci, cls] of ['Class 5-A', 'Class 5-B', 'Class 6-A'].entries()) {
       const g = (await tx.query<{ id: string }>(`INSERT INTO grp (branch_id, kind, name) VALUES ($1, 'section', $2) RETURNING id`, [b, cls])).rows[0].id;
-      for (let i = 1; i <= 12; i++) {
-        const s = (await tx.query<{ id: string }>('INSERT INTO student (name) VALUES ($1) RETURNING id', [`${cls} student ${i}`])).rows[0].id;
-        await tx.query('INSERT INTO enrolment (student_id, group_id, start_date) VALUES ($1, $2, $3)', [s, g, '2026-04-01']);
+      for (let i = 0; i < 12; i++) {
+        n++;
+        const name = `${FIRST[(i + ci * 5) % 12]} ${LAST[(i * 7 + ci) % 12]}`;
+        const st = (await tx.query<{ id: string }>('INSERT INTO student (name, admission_no, guardian_name, guardian_phone) VALUES ($1, $2, $3, $4) RETURNING id',
+          [name, `2026-${String(n).padStart(3, '0')}`, `${LAST[(i * 7 + ci) % 12]} family`, `+9198${String(10000000 + n * 7919).slice(0, 8)}`])).rows[0].id;
+        await tx.query('INSERT INTO enrolment (student_id, group_id, start_date) VALUES ($1, $2, $3)', [st, g, '2026-04-01']);
+        await tx.query('INSERT INTO student_fee (student_id, fee_item_id, amount_minor) VALUES ($1, $2, 450000), ($1, $3, 50000)', [st, tuition, annual]);
+        if (i % 3 === 0) await tx.query(`INSERT INTO fee_payment (student_id, receipt_no, amount_minor, method) VALUES ($1, $2, 500000, 'cash')`, [st, receipt++]);
+        else if (i % 3 === 1) await tx.query(`INSERT INTO fee_payment (student_id, receipt_no, amount_minor, method, reference) VALUES ($1, $2, 50000, 'upi', $3)`, [st, receipt++, `UPI${1000 + n}`]);
+        await tx.query('INSERT INTO attendance_record (group_id, student_id, day, status) VALUES ($1, $2, $3, $4)', [g, st, day(-1), i === 4 ? 'absent' : i === 9 ? 'late' : 'present']);
       }
     }
+    await tx.query('INSERT INTO receipt_counter (next_no) VALUES ($1)', [receipt]);
   });
   await runMetering(deps);
 }

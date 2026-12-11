@@ -8,6 +8,11 @@ import Overview from './pages/tenant/Overview';
 import Branches from './pages/tenant/Branches';
 import Audit from './pages/tenant/Audit';
 import SupportAccess from './pages/tenant/SupportAccess';
+import Students from './pages/tenant/Students';
+import Attendance from './pages/tenant/Attendance';
+import Fees from './pages/tenant/Fees';
+import StudentFees from './pages/tenant/StudentFees';
+import Receipt from './pages/tenant/Receipt';
 import ConsoleLogin from './pages/console/ConsoleLogin';
 import ConsoleLayout from './pages/console/ConsoleLayout';
 import Tenants from './pages/console/Tenants';
@@ -28,6 +33,11 @@ export default function App() {
       <Route path="/orgs" element={<Orgs />} />
       <Route path="/t/:sub" element={<TenantLayout />}>
         <Route index element={<Overview />} />
+        <Route path="students" element={<Students />} />
+        <Route path="attendance" element={<Attendance />} />
+        <Route path="fees" element={<Fees />} />
+        <Route path="fees/students/:id" element={<StudentFees />} />
+        <Route path="fees/receipts/:id" element={<Receipt />} />
         <Route path="branches" element={<Branches />} />
         <Route path="audit" element={<Audit />} />
         <Route path="support-access" element={<SupportAccess />} />

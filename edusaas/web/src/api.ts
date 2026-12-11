@@ -44,6 +44,8 @@ async function request<T>(method: string, path: string, token: string | null, bo
 export const api = {
   get: <T>(path: string) => request<T>('GET', path, session.tenantToken()),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, session.tenantToken(), body ?? {}),
+  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, session.tenantToken(), body ?? {}),
+  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, session.tenantToken(), body ?? {}),
 };
 
 /** Super Admin console calls. */
