@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { speak } from '@/components/speech';
+import ChapterIntro, { introSpeech } from '@/components/study/ChapterIntro';
 import TopicDiagram from '@/components/study/TopicDiagram';
 import VideoLinks from '@/components/study/VideoLinks';
 import { Crumbs, useJson, withSuspense } from '@/components/study/common';
@@ -36,11 +37,23 @@ function Topic912() {
           <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
             <section>
               <div className="rounded-2xl border-l-4 border-blue-500 bg-white p-5 text-lg leading-relaxed shadow-sm">
-                <p className="whitespace-pre-line">{topic.text}</p>
-                <button onClick={() => speak(`${topic.title}. ${topic.text}`)} className="mt-3 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white">🔊 Listen</button>
+                {topic.shlokas ? (
+                  <ol className="grid gap-4">
+                    {topic.shlokas.map((s, i) => (
+                      <li key={i} className="rounded-xl border border-slate-200 p-4">
+                        <p className="text-sm font-extrabold text-blue-700">{topic.shlokas.length > 1 ? `श्लोकः ${i + 1}` : 'श्लोकः'}</p>
+                        <p className="whitespace-pre-line font-bold text-slate-900">{s.shloka}</p>
+                        <p className="mt-2 rounded-lg bg-green-50 p-3"><b className="text-green-700">हिंदी अर्थ: </b>{s.arth}</p>
+                        <button onClick={() => speak(`${s.shloka}\n${s.arth}`)} className="mt-2 rounded-lg bg-sky-100 px-3 py-1 text-sm font-semibold text-sky-800">🔊 सुनिए</button>
+                      </li>
+                    ))}
+                  </ol>
+                ) : <p className="whitespace-pre-line">{topic.text}</p>}
+                <button onClick={() => speak(`${topic.title}. ${topic.text}\n${introSpeech(topic.about)}`)} className="mt-3 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white">🔊 Listen</button>
               </div>
+              <ChapterIntro theme="study" about={topic.about} hrefFor={(i) => url912.topic(cls, subject, no, i)} />
               <TopicDiagram theme="study" topic={topic} topics={ch.topics} current={t} chapterName={ch.chapterName} hrefFor={(i) => url912.topic(cls, subject, no, i)} />
-              <VideoLinks query={`Class ${cls} ${subject} ${ch.chapterName}${topic.intro ? '' : ` ${topic.title}`}`} english={subject !== 'Hindi'} />
+              <VideoLinks query={`Class ${cls} ${subject} ${ch.chapterName}${topic.intro ? '' : ` ${topic.title}`}`} english={!['Hindi', 'Sanskrit'].includes(subject)} />
               <div className="mt-4 flex flex-wrap justify-between gap-2">
                 {t > 1 ? <Link href={url912.topic(cls, subject, no, t - 1)} className="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm">← Previous topic</Link> : <Link href={url912.chapter(cls, subject, no)} className="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm">← All topics</Link>}
                 {t < total ? (

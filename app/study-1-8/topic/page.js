@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import StarBank from '@/components/StarBank';
 import PictureCards from '@/components/PictureCards';
 import { speak } from '@/components/speech';
+import ChapterIntro, { introSpeech } from '@/components/study/ChapterIntro';
 import TopicDiagram from '@/components/study/TopicDiagram';
 import VideoLinks from '@/components/study/VideoLinks';
 import { Crumbs, useJson, withSuspense } from '@/components/study/common';
@@ -37,9 +38,21 @@ function Topic18() {
               <p className="mt-1 inline-block rounded-full bg-pink-100 px-3 py-0.5 text-sm font-extrabold text-pink-700">Topic {t} of {total}</p>
               <h1 className="mt-1 text-3xl font-extrabold text-pink-600 sm:text-4xl">{topic.title}</h1>
               <div className="mt-4 rounded-2xl bg-yellow-100 p-5 text-xl leading-relaxed">
-                <p className="whitespace-pre-line">{topic.text}</p>
-                <button onClick={() => speak(`${topic.title}. ${topic.text}`)} className="mt-3 rounded-full bg-pink-500 px-4 py-2 text-base font-bold text-white">🔊 Listen to Master Ji</button>
+                {topic.shlokas ? (
+                  <ol className="grid gap-4">
+                    {topic.shlokas.map((s, i) => (
+                      <li key={i} className="rounded-2xl bg-white p-4">
+                        <p className="text-base font-extrabold text-pink-600">{topic.shlokas.length > 1 ? `श्लोकः ${i + 1}` : 'श्लोकः'}</p>
+                        <p className="whitespace-pre-line font-bold text-slate-900">{s.shloka}</p>
+                        <p className="mt-2 rounded-xl bg-green-50 p-3"><b className="text-green-700">हिंदी अर्थ: </b>{s.arth}</p>
+                        <button onClick={() => speak(`${s.shloka}\n${s.arth}`)} className="mt-2 rounded-full bg-sky-100 px-3 py-1 text-base font-bold text-sky-800">🔊 सुनिए</button>
+                      </li>
+                    ))}
+                  </ol>
+                ) : <p className="whitespace-pre-line">{topic.text}</p>}
+                <button onClick={() => speak(`${topic.title}. ${topic.text}\n${introSpeech(topic.about)}`)} className="mt-3 rounded-full bg-pink-500 px-4 py-2 text-base font-bold text-white">🔊 Listen to Master Ji</button>
               </div>
+              <ChapterIntro theme="kid" about={topic.about} hrefFor={(i) => url18.topic(cls, subject, no, i)} />
               <TopicDiagram theme="kid" topic={topic} topics={ch.topics} current={t} chapterName={ch.chapterName} chapterPictures={ch.pictures || []} hrefFor={(i) => url18.topic(cls, subject, no, i)} />
               <VideoLinks query={`${label18(cls)} ${subject} ${ch.chapterName}${topic.intro ? '' : ` ${topic.title}`}`} english={!['Hindi', 'Sanskrit'].includes(subject)} />
               {topic.intro && ch.pictures?.length > 0 && (

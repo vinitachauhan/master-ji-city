@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useProfile } from '@/components/Profile';
+import { subjectsFor912 } from '@/lib/study912Nav';
 
 const CLASSES = ['9', '10', '11', '12'];
-const SUBJECTS = ['Maths', 'Science', 'Physics', 'Chemistry', 'Biology', 'Accounts', 'Business Studies', 'Economics', 'History', 'Geography', 'Pol Science', 'Hindi', 'English', 'Computer'];
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 export default function MockTest() {
@@ -24,7 +24,7 @@ export default function MockTest() {
   const submitting = useRef(false);
 
   useEffect(() => { if (profile && CLASSES.includes(profile.class)) setCls(profile.class); }, [profile]);
-  useEffect(() => { if ((cls === '11' || cls === '12') && subject === 'Science') setSubject('Physics'); }, [cls, subject]);
+  useEffect(() => { const list = subjectsFor912(cls).map(([s]) => s); if (!list.includes(subject)) setSubject(list.includes('Science') ? 'Science' : 'Physics'); }, [cls, subject]);
 
   const submit = useCallback(async () => {
     if (submitting.current || !test) return;
@@ -76,7 +76,7 @@ export default function MockTest() {
     setBusy(false);
   };
 
-  const subjects = SUBJECTS.filter((s) => s !== 'Science' || cls === '9' || cls === '10');
+  const subjects = subjectsFor912(cls).map(([s]) => s);
 
   return (
     <main className="min-h-screen bg-slate-50">

@@ -52,6 +52,19 @@ if (noBook.length) fail(`${noBook.length} college units without textbook topics:
 if (collegeOrphans.length) fail(`college topics for units that do not exist: ${collegeOrphans.join(', ')}`);
 if (!badTopics && !orphan.length) pass(`${allTopics.reduce((a, t) => a + t.length, 0)} topics in ${allTopics.length} chapters / units, each topic with a title and text`);
 
+// Full introduction: every chapter has one, and every Play School / Nursery / KG lesson has its own written introduction
+const { chapterIntro } = await import('../lib/chapterIntro.mjs');
+const { PRE_INTROS } = await import('../lib/data/intros/pre18.mjs');
+const badIntro = [...seed.study_1_8.map((d) => [d, topics18(d)]), ...seed.study_9_12.map((d) => [d, topics912(d)])]
+  .filter(([d, t]) => { const a = chapterIntro(d, t); return !a.about || !a.learn.length || a.blocks.length < 3; }).map(([d]) => `${d.class} ${d.subject} ${d.chapterName}`);
+const preLessons = new Set(seed.study_1_8.filter((d) => ['Play School', 'Nursery', 'KG'].includes(d.class) && !/^(Poem|कविता|Story|कहानी|कथा)/.test(d.chapterName)).map((d) => `${d.class}|${d.subject}|${d.chapterName}`));
+const written = new Set(Object.entries(PRE_INTROS).flatMap(([k, v]) => Object.keys(v).map((n) => `${k}|${n}`)));
+const noWritten = [...preLessons].filter((k) => !written.has(k)); const introOrphans = [...written].filter((k) => !preLessons.has(k));
+if (badIntro.length) fail(`${badIntro.length} chapters without a full introduction: ${badIntro.slice(0, 5).join('; ')}`);
+if (noWritten.length) fail(`no written introduction for: ${noWritten.join('; ')}`);
+if (introOrphans.length) fail(`introductions for chapters that do not exist: ${introOrphans.join('; ')}`);
+if (!badIntro.length && !noWritten.length && !introOrphans.length) pass(`${chapters.length} chapters with a full introduction (${written.size} written for Play School, Nursery and KG)`);
+
 // Play School - Class 8: every story and poem has its complete text, and no full text is left without a chapter
 const { FULL_TEXT_18, isStoryOrPoem } = await import('../lib/data/stories/index.mjs');
 const storyChapters = seed.study_1_8.filter((d) => isStoryOrPoem(d.chapterName));
@@ -62,9 +75,32 @@ if (noFull.length) fail(`${noFull.length} stories / poems without full text: ${n
 if (fullOrphans.length) fail(`full text for stories / poems that do not exist: ${fullOrphans.join(', ')}`);
 if (!noFull.length && !fullOrphans.length) pass(`${storyChapters.length} stories and poems (Play School - Class 8), each with its complete text`);
 
+// Sanskrit: every shloka has a Hindi meaning and belongs to a real chapter
+const { SHLOKAS_18, UNUSED_SHLOKAS } = await import('../lib/data/stories/shlokas18.mjs');
+const { SHLOKAS_912 } = await import('../lib/data/more/sanskrit9_sharada.mjs');
+const ALL_SHLOKAS = { ...SHLOKAS_18, ...SHLOKAS_912 };
+const sanskritKeys = new Set([...seed.study_1_8, ...seed.study_9_12].filter((d) => d.subject === 'Sanskrit').map((d) => `${d.class}|${d.chapterName}`));
+const shlokaBad = [...Object.keys(ALL_SHLOKAS).filter((k) => !sanskritKeys.has(k)), ...UNUSED_SHLOKAS, ...Object.entries(ALL_SHLOKAS).filter(([, v]) => v.some((s) => !s.shloka || !s.arth)).map(([k]) => k)];
+if (shlokaBad.length) fail(`shlokas without a chapter or a meaning: ${shlokaBad.join('; ')}`);
+else pass(`${new Set(Object.values(ALL_SHLOKAS).flat().map((s) => s.shloka)).size} Sanskrit shlokas with Hindi meaning in ${Object.keys(ALL_SHLOKAS).length} chapters`);
+
+// Class 9-12 books: every chapter named in a book exists, and chapter names are unique inside a class (topics are found by name)
+const { BOOKS_912, bookOf } = await import('../lib/data/books912.mjs');
+const { subjectsFor912 } = await import('../lib/study912Nav.mjs');
+const names912 = new Map();
+for (const d of seed.study_9_12) { const k = `${d.class}|${d.subject}`; names912.set(k, [...(names912.get(k) || []), normName(d.chapterName)]); }
+const lostInBook = Object.entries(BOOKS_912).flatMap(([c, bs]) => Object.entries(bs).flatMap(([s, books]) => books.flatMap(([, list]) => (list || []).filter((n) => !(names912.get(`${c}|${s}`) || []).some((x) => x.startsWith(normName(n)))).map((n) => `${c} ${s} ${n}`))));
+const twice = [...names912].flatMap(([k, l]) => l.filter((n, i) => l.indexOf(n) !== i).map((n) => `${k} ${n}`));
+const navGaps = [...names912.keys()].filter((k) => { const [c, s] = k.split('|'); return !subjectsFor912(c).some(([x]) => x === s); });
+const emptyNav = ['9', '10', '11', '12'].flatMap((c) => subjectsFor912(c).map(([s]) => `${c}|${s}`)).filter((k) => !names912.has(k));
+if (lostInBook.length) fail(`book chapters that do not exist: ${lostInBook.join('; ')}`);
+if (twice.length) fail(`chapter names used twice in a subject: ${twice.join('; ')}`);
+if (navGaps.length || emptyNav.length) fail(`Class 9-12 subjects and menu do not match: ${[...navGaps, ...emptyNav].join('; ')}`);
+if (!lostInBook.length && !twice.length && !navGaps.length && !emptyNav.length) pass(`${seed.study_9_12.length} Class 9-12 chapters in ${new Set(seed.study_9_12.map((d) => `${d.class}|${bookOf(d.class, d.subject, d.chapterName)}`)).size} books / groups`);
+
 // Class 9-12 Hindi / English lessons: every literature lesson has a जीवन परिचय; no entry points at a missing lesson or writer
 const { LIT_912 } = await import('../lib/data/stories/index.mjs');
-const isLit = (d) => (d.subject === 'Hindi' || d.subject === 'English') && !/^(Grammar|Writing|व्याकरण|लेखन|अपठित|रचना|जनसंचार)|लेखन$/.test(d.chapterName);
+const isLit = (d) => (d.subject === 'Hindi' || d.subject === 'English') && !/^(Grammar|Writing|Reading|व्याकरण|लेखन|अपठित|रचना|जनसंचार)|लेखन$/.test(d.chapterName);
 const litLessons = seed.study_9_12.filter(isLit);
 const litKeys = new Set(litLessons.map((d) => `${d.subject}|${d.class}|${d.chapterName}`));
 const noLife = litLessons.filter((d) => !LIT_912[`${d.subject}|${d.class}|${d.chapterName}`]?.life);
