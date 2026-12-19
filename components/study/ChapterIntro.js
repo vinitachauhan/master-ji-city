@@ -24,7 +24,7 @@ export default function ChapterIntro({ about, hrefFor, theme = 'kid' }) {
             <li key={x.t}>
               <Link href={hrefFor(x.t)} className={`flex gap-3 p-3 ${c.item}`}>
                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base font-black text-white ${c.no}`}>{x.t}</span>
-                <span className="min-w-0"><b className="block">{x.title}</b>{x.text}</span>
+                <span className="min-w-0"><b className="block">{x.title}</b><span className="whitespace-pre-line">{x.text}</span></span>
               </Link>
             </li>
           ))}
