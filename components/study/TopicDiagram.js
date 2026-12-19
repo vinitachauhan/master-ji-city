@@ -5,7 +5,8 @@
 //  3. a flowchart for "A → B → C" chains and numbered steps, and ready concept diagrams (food chain, water cycle ...)
 //  4. a topic map: the chapter in the middle and all its topics around it (current one highlighted, click to open)
 import { useRouter } from 'next/navigation';
-import { conceptFor, picturesFor } from '@/lib/topicPictures.mjs';
+import Pic from '@/components/Pic';
+import { conceptFor, topicPictures } from '@/lib/topicPictures.mjs';
 
 const THEMES = {
   kid: { box: 'rounded-3xl border-4 border-violet-200 bg-violet-50 p-4 sm:p-5', head: 'text-xl font-extrabold text-violet-700', tile: 'border-4 border-white bg-white shadow-pop', step: 'bg-white border-4 border-sky-200', centre: '#ec4899', node: '#fef9c3', nodeOn: '#0ea5e9', line: '#c4b5fd', ink: '#0f172a' },
@@ -71,14 +72,7 @@ export default function TopicDiagram({ topic, topics, current, chapterName, href
   const c = THEMES[theme];
   const text = `${topic.title}. ${topic.text}`;
   const t = /[ऀ-ॿ]/.test(text) ? T.hi : T.en;
-  // chapter pictures named in this topic first, then pictures found from the words
-  const named = chapterPictures.filter((p) => text.includes(p.name.split(/\s+-\s+/).pop().replace(/\s*\(.*\)$/, '')));
-  let pics = [...named];
-  for (const p of picturesFor(topic.text, 10)) if (!pics.some((x) => x.emoji === p.emoji)) pics.push(p);
-  if (!pics.length) pics = chapterPictures.slice(0, 6);
-  // nothing in this topic's words: use pictures from the whole chapter
-  if (!pics.length) pics = picturesFor(`${chapterName}. ${topics.map((x) => `${x.title}. ${x.text}`).join(' ')}`, 10).filter((p) => !/^(City|Village|शहर|गाँव)$/.test(p.name));
-  pics = pics.slice(0, 8);
+  const pics = topicPictures({ topic, topics, chapterName, cards: chapterPictures, kid: theme === 'kid' });
   const concept = conceptFor(text, chapterName);
   const cv = cityVillage(topic.text);
   const steps = flowSteps(topic.text);
@@ -91,7 +85,7 @@ export default function TopicDiagram({ topic, topics, current, chapterName, href
         <div className="mt-3 flex flex-wrap gap-2">
           {pics.map((p, i) => (
             <div key={i} className={`flex w-24 flex-col items-center rounded-2xl p-2 text-center sm:w-28 ${c.tile}`}>
-              <span className="text-5xl leading-none" aria-hidden="true">{p.emoji}</span>
+              <Pic emoji={p.emoji} className="text-5xl leading-none" />
               <span className="mt-1 text-sm font-bold leading-tight">{p.name}</span>
             </div>
           ))}

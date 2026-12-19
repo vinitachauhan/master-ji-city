@@ -52,6 +52,25 @@ if (noBook.length) fail(`${noBook.length} college units without textbook topics:
 if (collegeOrphans.length) fail(`college topics for units that do not exist: ${collegeOrphans.join(', ')}`);
 if (!badTopics && !orphan.length) pass(`${allTopics.reduce((a, t) => a + t.length, 0)} topics in ${allTopics.length} chapters / units, each topic with a title and text`);
 
+// Pictures: when a topic teaches "अ से अनार, आ से आम" / "A for Apple", every one of those words must have its picture
+const { topicPictures, letterWords, WORD_PICTURES, KID_PICTURES } = await import('../lib/topicPictures.mjs');
+const drawn = new Set([...readFileSync('components/Pic.js', 'utf8').matchAll(/^  ([a-z]+): [(<]/gm)].map((m) => `svg:${m[1]}`));
+const noPicture = [...WORD_PICTURES, ...KID_PICTURES, ...seed.study_1_8.flatMap((d) => (d.pictures || []).map((p) => [p.emoji]))]
+  .filter(([e]) => e.startsWith('svg:') && !drawn.has(e)).map(([e]) => e);
+let pairs = 0;
+for (const d of seed.study_1_8) {
+  const topics = topics18(d);
+  topics.forEach((topic, i) => {
+    const pics = topicPictures({ topic, topics, chapterName: d.chapterName, cards: d.pictures || [], kid: true });
+    for (const [letter, word] of letterWords(topic.text)) {
+      pairs++;
+      if (!pics.some((p) => p.name.toLowerCase().includes(word.toLowerCase()))) noPicture.push(`${d.class} ${d.subject} ${d.chapterNo} topic ${i + 1}: ${letter} - ${word}`);
+    }
+  });
+}
+if (noPicture.length) fail(`letters / words without a picture: ${noPicture.slice(0, 8).join('; ')}`);
+else pass(`${pairs} "letter - word" pairs in the early classes, every one with its picture`);
+
 // Full introduction: every chapter has one, and every Play School / Nursery / KG lesson has its own written introduction
 const { chapterIntro } = await import('../lib/chapterIntro.mjs');
 const { PRE_INTROS } = await import('../lib/data/intros/pre18.mjs');

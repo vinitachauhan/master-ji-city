@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Pic from './Pic';
 import { speak } from './speech';
 
 // "Look and say" picture game: the child sees the picture, says the name, then taps to check.
@@ -31,7 +32,7 @@ export default function PictureCards({ pictures, lang = 'en', resetKey }) {
         {pictures.map((p, i) => (
           <button key={i} onClick={() => reveal(i)} aria-label={shown[i] ? p.name : t.tap}
             className={`flex flex-col items-center justify-center rounded-3xl border-4 p-3 shadow-pop transition active:translate-y-1 ${shown[i] ? 'border-green-400 bg-green-50' : 'border-yellow-300 bg-white hover:bg-yellow-50'}`}>
-            <span className="text-6xl leading-none sm:text-7xl" aria-hidden="true">{p.emoji}</span>
+            <Pic emoji={p.emoji} className="text-6xl leading-none sm:text-7xl" />
             <span className={`mt-2 min-h-[2rem] text-center text-lg font-extrabold ${shown[i] ? 'text-green-700' : 'text-slate-400'}`}>
               {shown[i] ? `${p.name} 🔊` : `❓ ${t.tap}`}
             </span>
