@@ -79,17 +79,16 @@ const badIntro = [...seed.study_1_8.map((d) => [d, topics18(d)]), ...seed.study_
 const preLessons = new Set(seed.study_1_8.filter((d) => ['Play School', 'Nursery', 'KG'].includes(d.class) && !/^(Poem|कविता|Story|कहानी|कथा)/.test(d.chapterName)).map((d) => `${d.class}|${d.subject}|${d.chapterName}`));
 const written = new Set(Object.entries(PRE_INTROS).flatMap(([k, v]) => Object.keys(v).map((n) => `${k}|${n}`)));
 const noWritten = [...preLessons].filter((k) => !written.has(k)); const introOrphans = [...written].filter((k) => !preLessons.has(k));
-// Class 1-12: a chapter with short topics has a written introduction, and every written one belongs to a real chapter
+// Every chapter of every class has its own written introduction, and every written one belongs to a real chapter
 const { CLASS_INTROS } = await import('../lib/data/intros/index.mjs');
-const hasWritten = (d) => (CLASS_INTROS[`${d.class}|${d.subject}`] || PRE_INTROS[`${d.class}|${d.subject}`])?.[d.chapterName];
-const thin = [...seed.study_1_8.map((d) => [d, topics18(d)]), ...seed.study_9_12.map((d) => [d, topics912(d)])]
-  .filter(([d, t]) => !/^(Poem|कविता|Story|कहानी|कथा)/.test(d.chapterName) && !hasWritten(d) && t.reduce((a, x) => a + x.text.length, 0) < 700).map(([d]) => `${d.class} ${d.subject} ${d.chapterName}`);
+const introOf = (d) => PRE_INTROS[`${d.class}|${d.subject}`]?.[d.chapterName]?.[0] || CLASS_INTROS[`${d.class}|${d.subject}`]?.[d.chapterName];
+const thin = chapters.filter((d) => !(introOf(d)?.length > 100)).map((d) => `${d.class} ${d.subject} ${d.chapterName}`);
 const realNames = new Set(chapters.map((d) => `${d.class}|${d.subject}|${d.chapterName}`));
 const classWritten = Object.entries(CLASS_INTROS).flatMap(([k, v]) => Object.keys(v).map((n) => `${k}|${n}`));
 const classOrphans = classWritten.filter((k) => !realNames.has(k));
-if (thin.length) fail(`${thin.length} chapters with short topics and no written introduction: ${thin.slice(0, 5).join('; ')}`);
+if (thin.length) fail(`${thin.length} chapters without a written introduction: ${thin.slice(0, 5).join('; ')}`);
 if (classOrphans.length) fail(`introductions for chapters that do not exist: ${classOrphans.slice(0, 5).join('; ')}`);
-if (!thin.length && !classOrphans.length) pass(`${classWritten.length} written introductions for Class 1-12`);
+if (!thin.length && !classOrphans.length) pass(`${classWritten.length} written introductions for Class 1-12 and the poems / stories of Play School, Nursery and KG - no chapter is left out`);
 if (badIntro.length) fail(`${badIntro.length} chapters without a full introduction: ${badIntro.slice(0, 5).join('; ')}`);
 if (noWritten.length) fail(`no written introduction for: ${noWritten.join('; ')}`);
 if (introOrphans.length) fail(`introductions for chapters that do not exist: ${introOrphans.join('; ')}`);
