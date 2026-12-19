@@ -3,9 +3,12 @@
 //  1. pictures of the things the topic talks about (and the chapter's own picture cards)
 //  2. City vs Village diagram when the topic compares the two
 //  3. a flowchart for "A → B → C" chains and numbered steps, and ready concept diagrams (food chain, water cycle ...)
-//  4. a topic map: the chapter in the middle and all its topics around it (current one highlighted, click to open)
+//  4. a tree of the topic's key points (every topic has one unless 2 or 3 already shows its text)
+//  5. a topic map: the chapter in the middle and all its topics around it (current one highlighted, click to open)
+import { Fragment } from 'react';
 import { useRouter } from 'next/navigation';
 import Pic from '@/components/Pic';
+import { cityVillage, flowSteps, keyPoints } from '@/lib/keyPoints.mjs';
 import { conceptFor, topicPictures } from '@/lib/topicPictures.mjs';
 
 const THEMES = {
@@ -14,23 +17,10 @@ const THEMES = {
   dark: { box: 'rounded-2xl border border-white/15 bg-navy-800 p-4 sm:p-5 text-white', head: 'text-lg font-extrabold text-neon', tile: 'border border-white/15 bg-white text-slate-900', step: 'bg-white text-slate-900 border-2 border-neon/60', centre: '#0f172a', node: '#ffffff', nodeOn: '#22d3ee', line: '#64748b', ink: '#0f172a' },
 };
 const T = {
-  en: { title: '🖼️ See it as a Diagram', pics: 'Pictures', city: '🏙️ City', village: '🏡 Village', flow: 'Step by step', map: 'Topic map - where this topic fits in the chapter (click a topic)' },
-  hi: { title: '🖼️ चित्र और आरेख से समझिए', pics: 'चित्र', city: '🏙️ शहर', village: '🏡 गाँव', flow: 'क्रम से समझिए', map: 'पाठ का नक्शा - यह विषय पाठ में कहाँ है (किसी विषय पर क्लिक कीजिए)' },
+  en: { title: '🖼️ See it as a Diagram', pics: 'Pictures', city: '🏙️ City', village: '🏡 Village', flow: 'Step by step', tree: 'Key points of this topic', chapter: 'Chapter', topic: 'Topic', point: 'Main point', map: 'Topic map - where this topic fits in the chapter (click a topic)' },
+  hi: { title: '🖼️ चित्र और आरेख से समझिए', pics: 'चित्र', city: '🏙️ शहर', village: '🏡 गाँव', flow: 'क्रम से समझिए', tree: 'इस विषय की मुख्य बातें', chapter: 'पाठ', topic: 'विषय', point: 'मुख्य बात', map: 'पाठ का नक्शा - यह विषय पाठ में कहाँ है (किसी विषय पर क्लिक कीजिए)' },
 };
 
-// "City: ... Village: ..." or "शहर में: ... गाँव में: ..."
-function cityVillage(text) {
-  const m = String(text).match(/(?:^|[\s.।])(City|In a city|शहर में|नगरे)\s*:\s*([\s\S]*?)\s*(?:Village|In a village|गाँव में|ग्रामे)\s*:\s*([\s\S]*)$/i);
-  return m ? { city: m[2].trim(), village: m[3].trim() } : null;
-}
-// "Grass → deer → tiger" (2 or more arrows) or 3+ numbered lines
-function flowSteps(text) {
-  const parts = String(text).split(/(?<=[.।;])\s+|\n/);
-  const chain = parts.find((p) => (p.match(/→/g) || []).length >= 2);
-  if (chain) return chain.split('→').map((s, i) => (i === 0 ? s.replace(/^.*:\s*/, '') : s).replace(/[.।;]+$/, '').trim()).filter(Boolean);
-  const nums = String(text).split('\n').filter((l) => /^\s*\d+\.\s+/.test(l)).map((l) => l.replace(/^\s*\d+\.\s+/, '').trim());
-  return nums.length >= 3 ? nums : null;
-}
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 function wrap(s, n) {
   const words = String(s).split(/\s+/); const lines = [''];
@@ -68,6 +58,48 @@ function TopicMap({ chapterName, topics, current, hrefFor, c }) {
   );
 }
 
+const TREE = ['#0ea5e9', '#22c55e', '#f59e0b', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6', '#6366f1', '#84cc16', '#f97316'];
+// root (the topic) on top, one coloured branch for every key point
+function KeyTree({ title, points, c }) {
+  return (
+    <div className="mt-2">
+      <p className="inline-block max-w-full rounded-2xl px-4 py-2 text-base font-extrabold text-white" style={{ background: c.centre, border: `2px solid ${c.line}` }}>{title}</p>
+      <ul className="ml-5">
+        {points.map((p, i) => {
+          const col = TREE[i % TREE.length];
+          return (
+            <li key={i} className="relative pl-6 pt-3">
+              <span aria-hidden="true" className="absolute left-0 top-0 w-[3px]" style={{ background: c.line, height: i === points.length - 1 ? 31 : '100%' }} />
+              <span aria-hidden="true" className="absolute left-0 top-7 h-[3px] w-6" style={{ background: c.line }} />
+              <div className="flex flex-wrap items-center gap-2">
+                {p.head && <span className="rounded-xl px-3 py-1.5 text-base font-bold text-slate-900" style={{ background: `color-mix(in srgb, ${col} 25%, white)`, border: `2px solid ${col}` }}>{p.head}</span>}
+                {p.head && p.items.length > 0 && <span aria-hidden="true" className="font-black" style={{ color: col }}>→</span>}
+                {p.items.map((x, k) => <span key={k} className="min-w-0 break-words rounded-xl bg-white px-3 py-1.5 text-base text-slate-900" style={{ border: `2px solid ${col}` }}>{x}</span>)}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+// chapters with many topics: a grid, as the round map would overlap
+function TopicGrid({ chapterName, topics, current, hrefFor, c }) {
+  const router = useRouter();
+  return (
+    <div className="mt-2 text-center">
+      <p className="inline-block rounded-2xl px-4 py-2 font-extrabold text-white" style={{ background: c.centre }}>{chapterName}</p>
+      <div className="mx-auto h-4 w-[3px]" style={{ background: c.line }} />
+      <div className="grid grid-cols-2 gap-2 border-t-[3px] pt-3 sm:grid-cols-3 lg:grid-cols-4" style={{ borderColor: c.line }}>
+        {topics.map((t, i) => {
+          const on = i + 1 === current;
+          return <button key={i} type="button" onClick={() => router.push(hrefFor(i + 1))} aria-current={on ? 'true' : undefined} className="rounded-xl px-2 py-2 text-left text-sm font-bold" style={{ background: on ? c.nodeOn : c.node, color: on ? '#fff' : c.ink, border: `2px solid ${on ? c.nodeOn : c.line}` }}>{i + 1}. {t.title}</button>;
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function TopicDiagram({ topic, topics, current, chapterName, hrefFor, chapterPictures = [], theme = 'kid' }) {
   const c = THEMES[theme];
   const text = `${topic.title}. ${topic.text}`;
@@ -76,6 +108,7 @@ export default function TopicDiagram({ topic, topics, current, chapterName, href
   const concept = conceptFor(text, chapterName);
   const cv = cityVillage(topic.text);
   const steps = flowSteps(topic.text);
+  const points = cv || steps ? [] : keyPoints(topic);
 
   return (
     <section className={`mt-5 ${c.box}`}>
@@ -131,10 +164,31 @@ export default function TopicDiagram({ topic, topics, current, chapterName, href
         </div>
       )}
 
+      {points.length > 0 && (
+        <div className="mt-4">
+          <p className="text-sm font-bold uppercase tracking-wide opacity-70">🌳 {t.tree}</p>
+          {points.length > 1
+            ? <KeyTree title={topic.title} points={points} c={c} />
+            : (
+              <div className="mt-2 flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+                {[[t.chapter, chapterName], [t.topic, topic.title], [points[0].head || t.point, points[0].items.join(', ')]].map(([label, value], i) => (
+                  <Fragment key={i}>
+                    {i > 0 && <span aria-hidden="true" className="px-4 text-2xl font-black opacity-60 sm:px-0"><span className="sm:hidden">↓</span><span className="hidden sm:inline">→</span></span>}
+                    <span className="max-w-full break-words rounded-2xl bg-white px-4 py-2 text-slate-900 sm:max-w-sm" style={{ border: `3px solid ${TREE[i]}` }}>
+                      <span className="block text-xs font-bold text-slate-600">{label}</span>
+                      <span className="text-base font-bold">{value}</span>
+                    </span>
+                  </Fragment>
+                ))}
+              </div>
+            )}
+        </div>
+      )}
+
       {topics.length > 1 && (
         <div className="mt-4">
           <p className="text-sm font-bold opacity-70">{t.map}</p>
-          <TopicMap chapterName={chapterName} topics={topics} current={current} hrefFor={hrefFor} c={c} />
+          {topics.length > 10 ? <TopicGrid chapterName={chapterName} topics={topics} current={current} hrefFor={hrefFor} c={c} /> : <TopicMap chapterName={chapterName} topics={topics} current={current} hrefFor={hrefFor} c={c} />}
         </div>
       )}
     </section>

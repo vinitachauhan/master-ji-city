@@ -158,6 +158,19 @@ if (ccsuMissing.length) fail(`CCSU papers without chapters: ${ccsuMissing.join('
 if (ccsuOrphans.length) fail(`CCSU chapters for papers that do not exist: ${ccsuOrphans.join('; ')}`);
 if (!ccsuMissing.length && !ccsuOrphans.length) pass(`${ccsuTitles.size + sem8.size + btechCards.size} CCSU paper cards open chapters and topics (${ccsuDocs.length} units)`);
 
+// Every topic of every class, college paper and state has its own diagram
+{
+  const { hasDiagram } = await import('../lib/keyPoints.mjs');
+  const tp = await import('../lib/topics.mjs');
+  const { STATES, stateTopics } = await import('../lib/statesStudy.mjs');
+  const all = [
+    ...seed.study_1_8.flatMap((d) => tp.topics18(d)), ...seed.study_9_12.flatMap((d) => tp.topics912(d)),
+    ...seed.collegeStudy.flatMap((d) => d.topics || []), ...STATES.flatMap((s) => stateTopics(s)),
+  ];
+  const bare = all.filter((x) => !hasDiagram(x)).map((x) => x.title);
+  if (bare.length) fail(`${bare.length} topics without a diagram: ${bare.slice(0, 5).join('; ')}`); else pass(`${all.length} topics each have a diagram`);
+}
+
 // Computer Course: every module has lessons and a valid quiz
 const { COMPUTER_COURSE } = await import('../lib/data/computerCourse.mjs');
 const { REACT_COURSE } = await import('../lib/data/reactCourse.mjs');
