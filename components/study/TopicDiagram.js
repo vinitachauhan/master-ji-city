@@ -188,7 +188,7 @@ export default function TopicDiagram({ topic, topics, current, chapterName, href
       {topics.length > 1 && (
         <div className="mt-4">
           <p className="text-sm font-bold opacity-70">{t.map}</p>
-          {topics.length > 10 ? <TopicGrid chapterName={chapterName} topics={topics} current={current} hrefFor={hrefFor} c={c} /> : <TopicMap chapterName={chapterName} topics={topics} current={current} hrefFor={hrefFor} c={c} />}
+          {topics.length > 8 ? <TopicGrid chapterName={chapterName} topics={topics} current={current} hrefFor={hrefFor} c={c} /> : <TopicMap chapterName={chapterName} topics={topics} current={current} hrefFor={hrefFor} c={c} />}
         </div>
       )}
     </section>
