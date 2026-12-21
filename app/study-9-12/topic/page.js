@@ -52,7 +52,7 @@ function Topic912() {
                 <button onClick={() => speak(`${topic.title}. ${topic.text}\n${introSpeech(topic.about)}`)} className="mt-3 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white">🔊 Listen</button>
               </div>
               <ChapterIntro theme="study" about={topic.about} hrefFor={(i) => url912.topic(cls, subject, no, i)} />
-              <TopicDiagram theme="study" topic={topic} topics={ch.topics} current={t} chapterName={ch.chapterName} hrefFor={(i) => url912.topic(cls, subject, no, i)} />
+              <TopicDiagram subject={subject} theme="study" topic={topic} topics={ch.topics} current={t} chapterName={ch.chapterName} hrefFor={(i) => url912.topic(cls, subject, no, i)} />
               <VideoLinks query={`Class ${cls} ${subject} ${ch.chapterName}${topic.intro ? '' : ` ${topic.title}`}`} english={!['Hindi', 'Sanskrit'].includes(subject)} />
               <div className="mt-4 flex flex-wrap justify-between gap-2">
                 {t > 1 ? <Link href={url912.topic(cls, subject, no, t - 1)} className="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm">← Previous topic</Link> : <Link href={url912.chapter(cls, subject, no)} className="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm">← All topics</Link>}

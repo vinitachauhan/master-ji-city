@@ -100,12 +100,12 @@ function TopicGrid({ chapterName, topics, current, hrefFor, c }) {
   );
 }
 
-export default function TopicDiagram({ topic, topics, current, chapterName, hrefFor, chapterPictures = [], theme = 'kid' }) {
+export default function TopicDiagram({ topic, topics, current, chapterName, subject = '', hrefFor, chapterPictures = [], theme = 'kid' }) {
   const c = THEMES[theme];
   const text = `${topic.title}. ${topic.text}`;
   const t = /[ऀ-ॿ]/.test(text) ? T.hi : T.en;
   const pics = topicPictures({ topic, topics, chapterName, cards: chapterPictures, kid: theme === 'kid' });
-  const concept = conceptFor(text, chapterName);
+  const concept = conceptFor(subject, text, chapterName);
   const cv = cityVillage(topic.text);
   const steps = flowSteps(topic.text);
   const points = cv || steps ? [] : keyPoints(topic);

@@ -31,7 +31,7 @@ function StateTopic() {
             <p className="whitespace-pre-line">{topic.text}</p>
             <button onClick={() => speak(`${topic.title}. ${topic.text}`)} className="mt-3 rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-semibold text-white">🔊 Listen</button>
           </div>
-          <TopicDiagram theme="study" topic={topic} topics={topics} current={t} chapterName={s.name} hrefFor={(n) => urlStates.topic(s.id, n)} />
+          <TopicDiagram subject="Geography" theme="study" topic={topic} topics={topics} current={t} chapterName={s.name} hrefFor={(n) => urlStates.topic(s.id, n)} />
           <VideoLinks query={`${s.name} ${topic.title === 'Introduction' ? 'state of India' : topic.title}`} />
           <div className="mt-4 flex flex-wrap justify-between gap-2">
             {t > 1 ? <Link href={urlStates.topic(s.id, t - 1)} className="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm">← Previous topic</Link> : <Link href={urlStates.state(s.id)} className="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm">← All topics</Link>}
